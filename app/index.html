@@ -1150,11 +1150,15 @@ async function openCredits(){let dg=$('crdlg');if(dg)dg.remove();dg=document.cre
   let ver='';try{if(D&&D.app&&D.app.version)ver=await D.app.version()}catch(e){}if(ver)by.textContent+=' · versione '+ver;
   const ul=document.createElement('dl');ul.className='credits';for(const [t,d] of CREDITS){const dt=document.createElement('dt');dt.textContent=t;const dd=document.createElement('dd');dd.textContent=d;ul.append(dt,dd)}
   const r=document.createElement('div');r.className='row';
-  const src=document.createElement('button');src.type='button';src.className='btn';src.textContent='Codice sorgente';src.onclick=()=>{const o=D&&D.shell&&D.shell.openExternal;if(o)o(FT_SRC).catch(()=>{});else window.open(FT_SRC,'_blank','noopener')};
+  const src=document.createElement('button');src.type='button';src.className='btn';src.textContent='Codice sorgente';src.onclick=async()=>{const o=D&&D.shell&&D.shell.openExternal;if(o){o(FT_SRC).catch(()=>{});return}
+    let copied=false;try{await navigator.clipboard.writeText(FT_SRC);copied=true}catch(e){}
+    try{window.open(FT_SRC,'_blank','noopener')}catch(e){}
+    lk.hidden=false;toast(copied?'Indirizzo copiato: incollalo nel browser':'Apri questo indirizzo nel browser')};
+  const lk=document.createElement('p');lk.className='note';lk.hidden=true;lk.style.userSelect='text';lk.style.overflowWrap='anywhere';lk.textContent=FT_SRC;
   if(D&&D.app&&D.app.checkUpdates){const up=document.createElement('button');up.type='button';up.className='btn';up.textContent='Cerca aggiornamenti';
     up.onclick=async()=>{up.disabled=true;up.textContent='Controllo…';try{const v=await D.app.checkUpdates();up.textContent=v&&v!==ver?'Trovata la '+v+': la scarico, poi ti chiedo di riavviare':'Hai già l\'ultima versione'}catch(e){up.textContent='Controllo non riuscito (sei online?)'}};r.append(up)}
   const cl=document.createElement('button');cl.type='button';cl.className='btn primary';cl.textContent='Chiudi';cl.onclick=()=>dg.close();r.append(src,cl);
-  h.className='credits-title';dg.append(h,by,ul,r);dg.showModal();cl.focus()}
+  h.className='credits-title';dg.append(h,by,ul,r,lk);dg.showModal();cl.focus()}
 function albumOptions(sel,current){sel.replaceChildren();sel.add(new Option('— Nessun album —',''));albumNames(memo('vis',visible)).forEach(a=>sel.add(new Option(a,a)));sel.value=current||''}
 /* name box with our own list of people already named (the browser list does not open inside the app) */
 function namer(ph,btn,fn,kind){const f=document.createElement('form');f.className='namer';const i=document.createElement('input');i.placeholder=ph;i.setAttribute('aria-label',ph);i.autocomplete='off';
