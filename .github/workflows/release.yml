@@ -1,5 +1,6 @@
 # Builds the Windows installer on GitHub and publishes it as a Release.
-# Start it by pushing a tag like v1.0.1 (the version in package.json must match).
+# Start it from the Actions tab (Run workflow) after raising "version" in package.json,
+# or by pushing a tag like v1.0.1. The tag is created here when it is missing.
 name: Rilascio Windows
 on:
   push:
@@ -11,12 +12,19 @@ jobs:
   build:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Crea l'etichetta della versione (se manca)
+        shell: bash
+        run: |
+          V="v$(node -p "require('./package.json').version")"
+          if ! git ls-remote --exit-code --tags origin "refs/tags/$V" >/dev/null; then
+            git tag "$V" && git push origin "refs/tags/$V"
+          fi
       - run: npx electron-builder --win nsis --x64 --publish always
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
