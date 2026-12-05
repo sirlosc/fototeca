@@ -1,0 +1,1639 @@
+<!doctype html><html lang="it"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
+<title>Fototeca</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<script type="application/json" id="claude-artifacts-manifest">{"permissions":["full-access"]}</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Local-first photo archive: sticky toolbar, rail (library, years, people, albums), masonry sheet, people board, duplicates board, lightbox */
+:root{
+  --bg:#f6f7f5; --surface:#ffffff; --fg:#1b2220; --muted:#5f6b67; --line:#dde3e0;
+  --accent:#0f6e64; --accent-fg:#ffffff; --accent-soft:#dcefeb; --danger:#b3261e; --warn:#8a5a00; --warn-soft:#fbefd5;
+  --shade:rgba(10,14,13,.92);
+  --f-display:"Bricolage Grotesque",ui-sans-serif,system-ui,sans-serif;
+  --f-body:"Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#111514; --surface:#191e1d; --fg:#e7ecea; --muted:#9aa6a2; --line:#2b3331;
+  --accent:#4fc1b3; --accent-fg:#06201d; --accent-soft:#163a35; --danger:#ff8a80; --warn:#f2b632; --warn-soft:#3a2e12; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#111514; --surface:#191e1d; --fg:#e7ecea; --muted:#9aa6a2; --line:#2b3331;
+  --accent:#4fc1b3; --accent-fg:#06201d; --accent-soft:#163a35; --danger:#ff8a80; --warn:#f2b632; --warn-soft:#3a2e12; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.5}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.bar{position:sticky;top:0;z-index:5;background:var(--surface);border-bottom:1px solid var(--line)}
+.bar-in{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:12px 16px}
+.brand{font-family:var(--f-display);font-weight:700;font-size:1.45rem;margin:0;display:flex;align-items:baseline;gap:8px}
+.brand small{font:500 .72rem var(--f-mono);color:var(--muted)}
+.search{flex:1 1 220px;min-width:0;display:flex}
+.search input{width:100%;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.sort{padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:8px;border:1px solid var(--line);background:var(--surface);font-weight:600;text-decoration:none}
+.btn.primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.btn.danger{color:var(--danger);border-color:currentColor;background:transparent}
+.btn.small{padding:5px 10px;font-size:.85rem}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.wrap{display:grid;grid-template-columns:220px minmax(0,1fr);gap:24px;padding:20px 16px 48px}
+.rail{display:flex;flex-direction:column;gap:2px;align-self:start;position:sticky;top:80px;max-height:calc(100vh - 100px);overflow-y:auto}
+.rail h2{font:600 .7rem var(--f-body);text-transform:uppercase;letter-spacing:.09em;color:var(--muted);margin:14px 8px 6px}
+.rail h2:first-child{margin-top:0}
+.chip{display:flex;justify-content:space-between;gap:8px;text-align:left;padding:7px 10px;border-radius:7px;border:0;background:transparent;white-space:nowrap}
+.chip:hover{background:var(--accent-soft)}
+.chip[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.chip .n{font:400 .78rem var(--f-mono);color:var(--muted)}
+.chip .new{background:var(--accent);color:var(--accent-fg);border-radius:999px;padding:0 7px;font-size:.75rem}
+.newalb{display:flex;gap:6px;margin-top:8px}
+.newalb input{flex:1;min-width:0;padding:6px 8px;border:1px solid var(--line);border-radius:7px;background:var(--surface)}
+.main{min-width:0;display:flex;flex-direction:column;gap:16px}
+.head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px}
+.head h2{font-family:var(--f-display);font-weight:500;font-size:1.6rem;margin:0}
+.stats{font:400 .8rem var(--f-mono);color:var(--muted)}
+.progress{font:500 .82rem var(--f-mono);color:var(--accent)}
+.card{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.card h3{margin:0;font-family:var(--f-display);font-weight:500;font-size:1.2rem}
+.card textarea,.card input[type=text]{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font:400 .9rem var(--f-mono)}
+.card textarea{min-height:84px;resize:vertical}
+.opts{display:flex;flex-wrap:wrap;gap:8px 20px}
+.opts label{display:flex;align-items:center;gap:8px}
+.opts input{width:18px;height:18px;accent-color:var(--accent)}
+.meter{height:6px;border-radius:999px;background:var(--line);overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:var(--accent);transition:width .3s}
+.errs{font:400 .78rem var(--f-mono);color:var(--muted);max-height:140px;overflow:auto;margin:0;padding-left:18px}
+.grid{columns:4 220px;column-gap:12px}
+.tile{break-inside:avoid;margin:0 0 12px;position:relative;border-radius:8px;overflow:hidden;background:var(--line);display:block;width:100%}
+.tile img{display:block;width:100%;height:auto}
+.tile.novid img{visibility:hidden}
+.tile.novid::before{content:'▶';position:absolute;inset:0;display:grid;place-items:center;font-size:2.4rem;color:var(--muted,#888)}
+.tile .cap{position:absolute;inset:auto 0 0;padding:20px 10px 8px;background:linear-gradient(transparent,rgba(0,0,0,.6));color:#fff;font-size:.8rem;opacity:0;transition:opacity .2s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile:hover .cap,.tile:focus-visible .cap{opacity:1}
+.tile .fav{position:absolute;top:6px;right:6px;width:30px;height:30px;border-radius:50%;border:0;background:rgba(0,0,0,.45);color:#fff;font-size:15px;display:grid;place-items:center}
+.tile .fav.on{color:#ffc93c}
+.tile .badge{position:absolute;bottom:6px;right:6px;font:500 .68rem var(--f-mono);background:rgba(0,0,0,.55);color:#fff;border-radius:5px;padding:1px 6px}
+.sel{position:absolute;top:6px;left:6px;width:22px;height:22px;accent-color:var(--accent)}
+.more{align-self:center}
+.mhead{column-span:all;font-family:var(--f-display);font-weight:500;font-size:1.15rem;margin:10px 2px 8px;text-transform:capitalize}
+.mhead:first-child{margin-top:0}
+.memrow{display:flex;gap:12px;overflow-x:auto;padding-bottom:4px}
+.mem{flex:0 0 220px;border:0;padding:0;border-radius:12px;overflow:hidden;position:relative;background:var(--line);text-align:left}
+.mem img{width:220px;height:150px;object-fit:cover;display:block}
+.mem span{position:absolute;inset:auto 0 0;padding:20px 10px 8px;background:linear-gradient(transparent,rgba(0,0,0,.7));color:#fff;font-weight:600;font-size:.9rem}
+.map{width:100%;height:min(70vh,640px);background:#b9d7e8;border-radius:12px;cursor:grab;touch-action:none;display:block}
+.map .land{fill:#eef0ea;stroke:#9aa39d;stroke-width:.6px;vector-effect:non-scaling-stroke}
+.map .land.it{fill:#e2efe9}
+.map .pin{fill:#d64541;fill-opacity:.85;stroke:#fff;stroke-width:1.2px;vector-effect:non-scaling-stroke;cursor:pointer}
+.map .plbl{fill:#1b2220;paint-order:stroke;stroke:#fff;stroke-width:3px;vector-effect:non-scaling-stroke;font-family:var(--f-body);font-weight:600;pointer-events:none}
+.tile .rbadge{position:absolute;bottom:6px;left:6px;font:600 .72rem var(--f-body);background:rgba(0,0,0,.6);color:#ffd34d;border-radius:5px;padding:1px 6px;min-height:16px}
+.stars{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+.stars button{width:34px;height:34px;border-radius:8px;border:1px solid var(--line);background:var(--bg);font-size:17px;line-height:1;color:var(--muted)}
+.stars button.on{color:#e0a800;border-color:#e0a800}
+.stars .lab{width:26px;height:26px;border-radius:50%;border:2px solid transparent}
+.stars .lab.on{border-color:var(--fg)}
+#lbvid{max-width:100%;max-height:calc(100vh - 40px);border-radius:4px;background:#000}
+#people section{display:flex;flex-direction:column;gap:12px}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px}
+.pcard{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 8px;border:1px solid var(--line);border-radius:12px;background:var(--surface);text-align:center}
+.pcard .fimg{border-radius:50%}
+.pcard small{color:var(--muted);font-family:var(--f-mono);font-size:.75rem}
+.faces{display:flex;flex-wrap:wrap;gap:8px}
+.face{position:relative;width:64px;height:64px}
+.face.picked .fimg{outline:3px solid var(--accent);outline-offset:2px;opacity:.7}
+.pick .fimg{cursor:copy}
+.fimg{width:64px;height:64px;border-radius:10px;background:var(--line) no-repeat;display:block;cursor:pointer}
+.pcard .fimg{background-size:auto}
+.face button{position:absolute;top:-6px;right:-6px;width:24px;height:24px;border-radius:50%;border:1px solid var(--line);background:var(--surface);font-size:12px;line-height:1;padding:0}
+.namer{display:flex;flex-wrap:wrap;gap:8px;position:relative}
+.sugg{position:absolute;left:0;top:100%;margin-top:4px;z-index:25;min-width:220px;max-width:100%;max-height:260px;overflow-y:auto;background:var(--surface);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.18);display:flex;flex-direction:column;padding:4px}
+.sugg button{flex:0 0 auto;line-height:1.3;color:var(--fg);text-align:left;padding:8px 10px;border:0;border-radius:6px;background:transparent;font-size:.92rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sugg button:hover,.sugg button.on{background:var(--accent-soft);color:var(--accent)}
+.sugg small{color:var(--muted);font:400 .72rem var(--f-mono);margin-left:6px}
+.namer input{flex:1 1 180px;min-width:0;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:16px}
+.dgroup{border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:12px;display:flex;flex-direction:column;gap:10px}
+.dgroup.exact{border-left:4px solid var(--danger)}.dgroup.near{border-left:4px solid var(--warn)}
+.drow{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
+.ditem{display:flex;flex-direction:column;gap:6px;font:400 .76rem var(--f-mono);color:var(--muted)}
+.ditem img{width:100%;height:130px;object-fit:cover;border-radius:8px;background:var(--line);cursor:pointer}
+.ditem label{display:flex;gap:6px;align-items:center;color:var(--fg);font-family:var(--f-body);font-size:.85rem}
+.ditem .keep{color:var(--accent);font-weight:600;font-family:var(--f-body)}
+.ditem .path{overflow-wrap:anywhere}
+.card .tag{align-self:flex-start}
+.tag{display:inline-block;font:600 .72rem var(--f-body);padding:2px 8px;border-radius:999px;background:var(--warn-soft);color:var(--warn)}
+.empty{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:40px 24px;text-align:center;color:var(--muted)}
+.empty strong{display:block;font-family:var(--f-display);font-size:1.3rem;color:var(--fg);margin-bottom:6px}
+.empty .row{justify-content:center;margin-top:14px}
+.note{font-size:.88rem;color:var(--muted);margin:0}
+.toast.busy::before{content:"";display:inline-block;width:12px;height:12px;margin-right:10px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;vertical-align:-1px;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.namer.working{opacity:.6;pointer-events:none}
+.toast.busy{cursor:pointer}
+.mvdlg{max-width:min(640px,calc(100vw - 32px));width:100%;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--fg);padding:16px;overflow:visible}
+.mvdlg .namer input{flex:1 1 260px}
+.mvdlg::backdrop{background:rgba(0,0,0,.5)}
+.mvdlg .namer{position:relative}
+.credits-title{font-family:'Bricolage Grotesque',Inter,sans-serif;font-size:1.6rem;margin:0}
+.credits:focus{outline:none}
+.credits{margin:12px 0;max-height:min(60vh,520px);overflow-y:auto}
+.credits dt{font-weight:600;margin-top:10px}
+.credits dd{margin:2px 0 0;color:var(--muted);font-size:.9rem}
+.credits-link{display:block;margin:18px 0 8px;padding:6px 0;background:none;border:0;color:var(--muted);font-size:.78rem;text-align:left;cursor:pointer}
+.credits-link:hover{text-decoration:underline}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:8px;font-weight:500;z-index:40;max-width:calc(100% - 32px)}
+.bulk{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;border-radius:10px;background:var(--accent-soft)}
+.bulk select{padding:7px;border-radius:7px;border:1px solid var(--line);background:var(--surface)}
+.lb{position:fixed;inset:0;z-index:30;background:var(--shade);display:grid;grid-template-columns:minmax(0,1fr) 320px}
+.stage{position:relative;display:grid;place-items:center;padding:16px 56px;min-height:0}
+.stage img{max-width:100%;max-height:calc(100vh - 40px);object-fit:contain;border-radius:4px}
+.nav{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.12);color:#fff;font-size:22px}
+.nav.prev{left:8px}.nav.next{right:8px}
+.close{position:absolute;top:10px;left:10px;border:0;background:rgba(255,255,255,.12);color:#fff;border-radius:8px;padding:6px 12px}
+.panel{background:var(--surface);padding:20px;overflow-y:auto;display:flex;flex-direction:column;gap:14px}
+.panel label{display:flex;flex-direction:column;gap:4px;font-size:.75rem;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+.panel input,.panel select{padding:8px 10px;border:1px solid var(--line);border-radius:7px;background:var(--bg);text-transform:none;letter-spacing:0;font-weight:400;font-size:.95rem;color:var(--fg)}
+.meta{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font:400 .82rem var(--f-mono);margin:0}
+.meta dt{color:var(--muted)}.meta dd{margin:0;text-align:right;overflow-wrap:anywhere}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.confirm{border:1px solid var(--danger);border-radius:8px;padding:10px;font-size:.88rem;display:flex;flex-direction:column;gap:8px}
+@media (max-width:760px){
+  .wrap{grid-template-columns:minmax(0,1fr);gap:14px}
+  .rail{position:static;flex-direction:row;overflow-x:auto;gap:6px;max-height:none}
+  .rail h2,.newalb{display:none}
+  .chip{border:1px solid var(--line);border-radius:999px}
+  .grid{columns:2 140px;column-gap:8px}
+  .lb{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,58vh) auto;overflow-y:auto}
+  .stage img{max-height:calc(58vh - 40px)}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+
+<header class="bar"><div class="bar-in">
+  <h1 class="brand">Fototeca <small id="count">—</small></h1>
+  <div class="search" style="gap:6px"><input id="q" type="search" placeholder="Cerca: nome, persona, luogo, tag… (Invio = cerca nel contenuto)" aria-label="Cerca foto"><button class="btn" id="qclip" type="button" hidden title="Cerca le foto che mostrano quello che hai scritto">🔍 Nel contenuto</button></div>
+  <select id="sort" class="sort" aria-label="Ordina">
+    <option value="new">Scatto più recente</option><option value="old">Scatto meno recente</option>
+    <option value="name">Nome A–Z</option><option value="size">Più pesanti</option>
+  </select>
+  <button id="selbtn" class="btn" type="button">Seleziona</button>
+  <button id="scanbtn" class="btn primary" type="button">⌕ Scansiona</button>
+</div></header>
+
+<div class="wrap">
+  <nav class="rail" id="rail" aria-label="Libreria"></nav>
+  <main class="main">
+    <div class="head"><h2 id="title">Tutte le foto</h2><span class="stats" id="stats"></span></div>
+
+    <section class="card" id="scan" hidden>
+      <h3>Scansiona le cartelle</h3>
+      <p class="note">Una cartella per riga, sottocartelle comprese. Gli originali restano dove sono: Fototeca ci aggiunge solo miniature, dati di scatto, volti e l'impronta che serve a trovare i doppioni. Le foto già in archivio e non modificate vengono saltate. Mentre Fototeca è aperta controlla da sola queste cartelle ogni 12 minuti: aggiunge le foto nuove, riconosce quelle spostate o rinominate e toglie quelle cancellate.</p>
+      <textarea id="sdirs" aria-label="Cartelle da scansionare" spellcheck="false"></textarea>
+      <div class="opts">
+        <label><input type="checkbox" id="sfaces" checked> Analisi intelligente: volti, animali, contenuto, nitidezza</label>
+        <label><input type="checkbox" id="salb" checked> Usa il nome della cartella come album</label>
+      </div>
+      <div class="row"><button class="btn primary" id="sgo" type="button">Avvia scansione</button><button class="btn" id="sstop" type="button" hidden>Interrompi</button>
+        <button class="btn" id="impbtn" type="button">+ Importa foto…</button><input id="file" type="file" accept="image/*,video/*,.nef,.nrw,.dng,.mts" multiple hidden></div>
+      <div class="meter" id="smeter" hidden><i></i></div>
+      <span class="progress" id="sprog"></span>
+      <ol class="errs" id="serrs" hidden></ol>
+      <details id="bkdet"><summary class="note">Controllo del backup</summary>
+        <p class="note" style="margin-top:8px">Indica la cartella (o il disco) del backup. Fototeca controlla che ogni foto e video dell'archivio abbia una copia lì, con lo stesso nome e la stessa dimensione.</p>
+        <div class="row" style="margin-top:8px"><input type="text" id="bkin" aria-label="Cartella del backup" placeholder="per esempio F:\Backup" style="flex:1 1 260px"><button class="btn" id="bkgo" type="button">Controlla</button></div>
+        <span class="progress" id="bkprog"></span><div class="row" id="bkres"></div>
+      </details>
+      <details id="bpdet"><summary class="note">Cartelle per persona: <b id="bplbl">spente</b></summary>
+        <p class="note" style="margin-top:8px">Sposta gli originali delle foto con persone che hai nominato in una cartella per persona, per esempio <b id="bpex"></b>. Dentro la cartella di ogni persona le foto sono divise per anno di scatto (le foto senza data vanno in <b>Senza data</b>). Una foto con più persone va nella cartella di chi è più in primo piano (prima quelle a cui hai dato il nome tu). Le foto senza nomi restano dove sono. Il RAW e il suo file .xmp seguono la foto. Poi, mentre Fototeca è aperta, le cartelle si aggiornano da sole. Ogni spostamento viene annotato e si può annullare.</p>
+        <div class="row" style="margin-top:8px"><input type="text" id="bpdir" aria-label="Cartella delle persone" style="flex:1 1 260px"></div>
+        <div class="row" style="margin-top:8px"><label class="note" for="bpsplit">Dentro ogni persona dividi per</label><select id="bpsplit"><option value="y">anno (Rita\2024)</option><option value="ym">anno e mese (Rita\2024\07 luglio)</option><option value="n">niente, tutte insieme</option></select></div>
+        <div class="row" style="margin-top:8px" id="bpact"></div>
+        <span class="progress" id="bpprog"></span>
+      </details>
+      <details><summary class="note">Cartella dell'archivio: <b id="rootlbl"></b></summary>
+        <p class="note" style="margin-top:8px">Qui Fototeca salva schede, miniature e la cartella <b>_doppioni</b>. Per il backup copia questa cartella insieme alle foto. Se la cambi, Fototeca parte con un archivio nuovo in quella cartella.</p>
+        <div class="row" style="margin-top:8px"><input type="text" id="rootin" aria-label="Cartella archivio" style="flex:1 1 260px"><button class="btn" id="rootset" type="button">Usa questa cartella</button></div>
+      </details>
+    </section>
+
+    <section class="card" id="migr" hidden></section>
+
+    <div class="bulk" id="bulk" hidden>
+      <b id="selcount">0 selezionate</b>
+      <select id="bulkalb" aria-label="Sposta in album"></select>
+      <button class="btn" id="bulkmove" type="button">Metti nell'album</button>
+      <button class="btn" id="bulkfav" type="button">★ Preferite</button>
+      <button class="btn primary" id="bulkwa" type="button">Condividi su WhatsApp</button>
+      <button class="btn" id="bulkmvf" type="button">Sposta i file…</button>
+      <button class="btn" id="bulkexp" type="button">Esporta…</button>
+      <button class="btn danger" id="bulkdel" type="button">Togli dalla fototeca</button>
+      <span id="bulkconfirm" hidden>I file restano sul PC. Procedo? <button class="btn danger" id="bulkyes" type="button">Sì</button> <button class="btn" id="bulkno" type="button">Annulla</button></span>
+    </div>
+    <div id="memo" hidden></div>
+    <section class="card" id="exp" hidden></section>
+    <div class="card" id="pbar" hidden></div>
+    <div class="card" id="abar" hidden></div>
+    <div id="mapv" hidden style="display:flex;flex-direction:column;gap:10px"></div>
+    <div id="people" hidden style="display:flex;flex-direction:column;gap:22px"></div>
+    <div id="dups" hidden style="display:flex;flex-direction:column;gap:14px"></div>
+    <div id="grid" class="grid"></div>
+    <button class="btn more" id="more" type="button" hidden>Mostra altre foto</button>
+    <div id="empty" class="empty"><strong>Avvio di Fototeca…</strong>Un attimo.</div>
+  </main>
+</div>
+<datalist id="pnames"></datalist>
+
+<div class="lb" id="lb" hidden role="dialog" aria-modal="true" aria-label="Foto">
+  <div class="stage">
+    <button class="close" id="lbclose" type="button">✕ Chiudi</button>
+    <button class="nav prev" id="lbprev" type="button" aria-label="Precedente">‹</button>
+    <img id="lbimg" alt="">
+    <video id="lbvid" controls hidden></video>
+    <button class="nav next" id="lbnext" type="button" aria-label="Successiva">›</button>
+  </div>
+  <aside class="panel">
+    <label>Nome<input id="fname" type="text"></label>
+    <label>Album<select id="falb"></select></label>
+    <label>Tag (separati da virgola)<input id="ftags" type="text" placeholder="mare, estate, famiglia"></label>
+    <div class="row"><button class="btn" id="ffav" type="button">☆ Preferita</button><button class="btn primary" id="fsave" type="button">Salva</button></div>
+    <div class="stars" id="fstars" aria-label="Valutazione ed etichetta"></div>
+    <div class="faces" id="lbfaces"></div>
+    <dl class="meta" id="fmeta"></dl>
+    <div class="row"><button class="btn" id="fpc" type="button">Apri</button><button class="btn" id="fdir" type="button">Mostra nella cartella</button><button class="btn primary" id="fwa" type="button">Condividi su WhatsApp</button><button class="btn" id="fmvf" type="button">Sposta…</button><button class="btn" id="fexp" type="button">Esporta…</button><button class="btn danger" id="fdel" type="button">Togli dalla fototeca</button></div>
+    <div class="confirm" id="fconfirm" hidden>Togliere la foto dalla fototeca? Il file sul PC resta dov'è.<div class="row"><button class="btn danger" id="fyes" type="button">Sì</button><button class="btn" id="fno" type="button">Annulla</button></div></div>
+  </aside>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+{
+const $=s=>document.getElementById(s);
+const V={view:'all',q:'',sort:'new',selecting:false,sel:new Set(),open:-1,list:[],limit:240,clipQ:'',clipRes:null,allPlaces:false};
+let D=null,FS=false,SEP='\\',HOME='',RUN=null,BUSY=false,odb=null;
+const RAW=/\.(nef|nrw|cr2|cr3|arw|dng|orf|rw2|raf|pef)$/i,IMG=/\.(jpe?g|png|webp|gif|bmp)$/i,VID=/\.(mp4|mov|m4v|3gp|mts|m2ts|avi|mkv|webm)$/i;
+const SKIP=new Set(['appdata','node_modules','$recycle.bin','windows','program files','program files (x86)','programdata','library','.trash','system volume information','cache','thumbnails','recovery','$windows.~bt','msocache']);
+const GENERIC=new Set(['pictures','immagini','foto','photos','desktop','downloads','download','dcim','camera roll','rullino','documents','documenti','onedrive','nikon','users','importate']);
+const fmtBytes=b=>!b?'0 KB':b>=1073741824?(b/1073741824).toFixed(1)+' GB':b>=1048576?(b/1048576).toFixed(1)+' MB':Math.max(1,Math.round(b/1024))+' KB';
+const fmtDate=t=>new Date(t).toLocaleDateString('it-IT',{day:'numeric',month:'short',year:'numeric'});
+const fmtDT=t=>new Date(t).toLocaleString('it-IT',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+const gcd=(a,b)=>b?gcd(b,a%b):a;
+const errMsg=e=>(e&&(e.message||e.code))||String(e);
+const tick=()=>new Promise(r=>setTimeout(r,0));
+function toast(m){const t=$('toast');t.classList.remove('busy');t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,3600)}
+function busy(m){crumb(m);const t=$('toast');t.classList.add('busy');t.textContent=m+(RUN&&RUN.quiet?' · tocca per fermare':'');t.hidden=false;clearTimeout(toast.t)}
+const frame=()=>new Promise(r=>requestAnimationFrame(()=>setTimeout(r,0)));
+document.addEventListener('click',e=>{if(e.target&&e.target.id==='toast'&&RUN&&RUN.quiet){RUN.stop=true;e.target.textContent='Mi fermo dopo la foto in corso…'}});
+let CRUMB='',CRT=0;
+function saveCrumb(){if(!ST.root||!D)return;CRT=Date.now();if(!RUN&&!BPRUN&&!CAM.imp)CRUMB='';D.fs.writeFile(arch('stato.json'),JSON.stringify({job:CRUMB,at:Date.now()}),'utf8').catch(()=>{})}
+function crumb(t){CRUMB=t;if(Date.now()-CRT>4000)saveCrumb()}
+let rt=0;function scheduleRender(){clearTimeout(rt);rt=setTimeout(()=>{render();if(V.open>=0)fillLb()},250)}
+const join=(...a)=>a.reduce((x,y)=>x.replace(/[\\/]+$/,'')+SEP+y);
+const baseName=p=>p.split(/[\\/]/).pop();
+const dirName=p=>p.replace(/[\\/][^\\/]*$/,'');
+const expand=d=>d.replace(/^~(?=$|[\\/])/,HOME);
+const low=s=>(s||'').toLowerCase();
+
+/* ================= store: everything in a folder on this computer ================= */
+const ST={ver:0,unk:0,root:'',photos:new Map(),people:[],meta:{albums:[],notDup:[]},buf:[],q:Promise.resolve(),log:0,ft:0,dirs:new Set()};
+const arch=(...a)=>join(ST.root,'archivio',...a);
+async function mk(d){if(ST.dirs.has(d))return;await D.fs.mkdir(d,{recursive:true}).catch(()=>{});ST.dirs.add(d)}
+function b64(u8){let s='';for(let i=0;i<u8.length;i++)s+=String.fromCharCode(u8[i]&255);return btoa(s)}
+function unb64(s){const t=atob(s),u=new Int8Array(t.length);for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);u[i]=c>127?c-256:c}return u}
+const encArr=a=>a.map(x=>{const o={b:x.b,d:typeof x.d==='string'?x.d:b64(x.d),p:x.p||''};if(x.k)o.k=x.k;if(x.m)o.m=1;if(x.u)o.u=1;if(x.n&&x.n.length)o.n=x.n;return o});
+function encPhoto(p){const o={};for(const k in p){if(k[0]==='_')continue;o[k]=(k==='f'||k==='a')&&Array.isArray(p[k])?encArr(p[k]):p[k]}return o}
+function decLine(o){for(const K of ['f','a'])if(o[K])o[K]=o[K].map(x=>({b:x.b,d:typeof x.d==='string'?unb64(x.d):x.d,p:x.p||'',...(x.k?{k:x.k}:{}),...(x.m?{m:1}:{}),...(x.u?{u:1}:{}),...(x.n?{n:x.n}:{})}));return o}
+function applyLine(o){if(!o||!o.id)return;if(o._del){ST.photos.delete(o.id);return}decLine(o);const p=ST.photos.get(o.id);if(p)Object.assign(p,o);else ST.photos.set(o.id,o)}
+async function readJSON(path,def){try{return JSON.parse(await D.fs.readFile(path,'utf8'))}catch(e){return def}}
+async function writeJSON(path,obj){const t=path+'.tmp';await D.fs.writeFile(t,JSON.stringify(obj),'utf8');await D.fs.rename(t,path)}
+async function stOpen(root){
+  ST.root=root;ST.ver++;ST.photos=new Map();ST.dirs=new Set();ST.log=0;
+  await mk(arch());await mk(join(root,'miniature'));
+  const gen=(await D.fs.readFile(arch('corrente.txt'),'utf8').catch(()=>'')).trim();
+  if(gen){const dir=arch('foto-'+gen);const ents=await D.fs.readdir(dir).catch(()=>[]);
+    for(const e of ents.filter(e=>/\.jsonl$/.test(e.name)).sort((a,b)=>a.name.localeCompare(b.name))){
+      const txt=await D.fs.readFile(join(dir,e.name),'utf8');
+      for(const line of txt.split('\n')){if(line)try{applyLine(JSON.parse(line))}catch(_){}}
+      await tick();}}
+  const log=await D.fs.readFile(arch('modifiche.jsonl'),'utf8').catch(()=>'');
+  for(const line of log.split('\n')){if(line){ST.log++;try{applyLine(JSON.parse(line))}catch(_){}}}
+  ST.people=await readJSON(arch('persone.json'),[]);
+  ST.meta=Object.assign({albums:[],notDup:[]},await readJSON(arch('meta.json'),{}));
+  if(ST.log>5000)await compact();
+}
+const MEMO=new Map();function memo(k,fn){const c=MEMO.get(k);if(c&&c.v===ST.ver)return c.x;const x=fn();MEMO.set(k,{v:ST.ver,x});return x}
+function upd(p,fields){ST.ver=(ST.ver||0)+1;Object.assign(p,fields);const o={id:p.id};for(const k in fields)o[k]=fields[k];
+  ST.buf.push(JSON.stringify(k_enc(o)));clearTimeout(ST.ft);ST.ft=setTimeout(flush,250);scheduleRender()}
+function k_enc(o){const r={...o};for(const K of ['f','a'])if(Array.isArray(r[K]))r[K]=encArr(r[K]);return r}
+function addPhoto(p){ST.ver=(ST.ver||0)+1;ST.unk++;ST.photos.set(p.id,p);scheduleRender();ST.buf.push(JSON.stringify(encPhoto(p)));clearTimeout(ST.ft);ST.ft=setTimeout(flush,250)}
+function flush(){if(!ST.buf.length)return ST.q;const data=ST.buf.join('\n')+'\n',n=ST.buf.length;ST.buf=[];
+  ST.q=ST.q.then(()=>D.fs.appendFile(arch('modifiche.jsonl'),data,'utf8')).then(()=>{ST.log+=n}).catch(e=>toast('Salvataggio non riuscito: '+errMsg(e)));return ST.q}
+async function compact(){
+  await flush();
+  ST.q=ST.q.then(async()=>{
+    const gen=Date.now().toString(36),dir=arch('foto-'+gen);await mk(dir);
+    const all=[...ST.photos.values()];
+    for(let i=0,k=0;i<all.length;i+=5000,k++){
+      await D.fs.writeFile(join(dir,'parte-'+String(k).padStart(4,'0')+'.jsonl'),all.slice(i,i+5000).map(p=>JSON.stringify(encPhoto(p))).join('\n')+'\n','utf8');await tick()}
+    const old=(await D.fs.readFile(arch('corrente.txt'),'utf8').catch(()=>'')).trim();
+    await D.fs.writeFile(arch('corrente.txt'),gen,'utf8');
+    await D.fs.writeFile(arch('modifiche.jsonl'),'','utf8');ST.log=0;
+    if(old&&old!==gen)await D.fs.rm(arch('foto-'+old),{recursive:true,force:true}).catch(()=>{});
+  }).catch(e=>toast('Riordino archivio non riuscito: '+errMsg(e)));
+  return ST.q;
+}
+const savePeople=()=>(ST.ver++,writeJSON(arch('persone.json'),ST.people).catch(e=>toast(errMsg(e))));
+const saveMeta=()=>(ST.ver++,writeJSON(arch('meta.json'),ST.meta).catch(e=>toast(errMsg(e))));
+
+/* ---------- thumbnails and face sprites as files ---------- */
+const thumbPath=id=>join(ST.root,'miniature',id.slice(1,3),id+'.jpg');
+const spritePath=(id,K)=>join(ST.root,'miniature',id.slice(1,3),id+'.'+KS[K||'f'].sprite+'.jpg');
+const UC=new Map();
+function ucSet(k,u){UC.set(k,u);if(UC.size>1500){const [ok,ou]=UC.entries().next().value;UC.delete(ok);URL.revokeObjectURL(ou)}}
+async function fileURL(path){if(UC.has(path))return UC.get(path);
+  const u8=await D.fs.readFile(path).catch(()=>null);if(!u8)return null;const u=URL.createObjectURL(new Blob([u8],{type:'image/jpeg'}));ucSet(path,u);return u}
+async function writeBlob(path,blob){await mk(dirName(path));await D.fs.writeFile(path,new Uint8Array(await blob.arrayBuffer()));if(UC.has(path)){URL.revokeObjectURL(UC.get(path));UC.delete(path)}}
+async function thumbURL(p){
+  let u=await fileURL(thumbPath(p.id));if(u)return u;
+  if(p.type==='video')return null;
+  try{const L=await loadImage(p.path);await writeBlob(thumbPath(p.id),await canvasBlob(toCanvas(L.bmp,L.rot,480),.82));L.bmp.close();return fileURL(thumbPath(p.id))}catch(e){return null}
+}
+
+/* ---------- image reading: JPEG/PNG and the preview inside Nikon NEF ---------- */
+function exif(u8){
+  try{const dv=new DataView(u8.buffer,u8.byteOffset,u8.byteLength);let t=-1;
+    if(dv.getUint16(0)===0xFFD8){let o=2;while(o<Math.min(dv.byteLength-10,262144)){if(dv.getUint8(o)!==0xFF)break;const m=dv.getUint8(o+1),len=dv.getUint16(o+2);
+      if(m===0xE1&&dv.getUint32(o+4)===0x45786966){t=o+10;break}o+=2+len}}else t=0;
+    if(t<0)return {};
+    const le=dv.getUint16(t)===0x4949,g16=o=>dv.getUint16(t+o,le),g32=o=>dv.getUint32(t+o,le);
+    if(g16(2)!==42)return {};
+    const out={};
+    const val=e=>{const type=g16(e+2),cnt=g32(e+4),sz={1:1,2:1,3:2,4:4,5:8,7:1,9:4,10:8}[type]||1,vo=cnt*sz>4?g32(e+8):e+8;
+      if(type===2){let s='';for(let i=0;i<cnt;i++){const c=dv.getUint8(t+vo+i);if(!c)break;s+=String.fromCharCode(c)}return s.trim()}
+      if(type===3)return g16(vo);if(type===4)return g32(vo);
+      if(type===5){const d=g32(vo+4);return d?g32(vo)/d:0}
+      if(type===10){const d=dv.getInt32(t+vo+4,le);return d?dv.getInt32(t+vo,le)/d:0}return null};
+    const ifd=(o,map)=>{const n=g16(o);for(let i=0;i<n&&i<400;i++){const e=o+2+i*12,tag=g16(e);if(map[tag]&&out[map[tag]]==null)out[map[tag]]=val(e)}};
+    ifd(g32(4),{0x010F:'make',0x0110:'model',0x0112:'ori',0x0132:'dt',0x8769:'xp',0x8825:'gpsifd'});
+    if(out.xp)ifd(out.xp,{0x9003:'dto',0x829A:'exp',0x829D:'f',0x8827:'iso',0x920A:'fl',0xA434:'lens'});
+    if(out.gpsifd){try{const o=out.gpsifd,n=g16(o);let la=null,lo=null,lr='N',orf='E';
+      const r3=e=>{const vo=g32(e+8);let v=0;for(let k=0;k<3;k++){const d=g32(vo+k*8+4);v+=(d?g32(vo+k*8)/d:0)/Math.pow(60,k)}return v};
+      for(let i=0;i<n&&i<64;i++){const e=o+2+i*12,tag=g16(e);if(tag===1)lr=String.fromCharCode(dv.getUint8(t+e+8));if(tag===3)orf=String.fromCharCode(dv.getUint8(t+e+8));
+        if(tag===2&&g16(e+2)===5)la=r3(e);if(tag===4&&g16(e+2)===5)lo=r3(e)}
+      if(la!=null&&lo!=null&&(la||lo)&&Math.abs(la)<=90&&Math.abs(lo)<=180){out.lat=lr==='S'?-la:la;out.lon=orf==='W'?-lo:lo}}catch(_){}}
+    return out}catch(e){return {}}
+}
+function exifDate(s){const m=/^(\d{4}):(\d\d):(\d\d) (\d\d):(\d\d):(\d\d)/.exec(s||'');if(!m)return 0;const t=new Date(+m[1],m[2]-1,+m[3],+m[4],+m[5],+m[6]).getTime();return t>0?t:0}
+async function rawPreview(u8){
+  const starts=[];for(let i=0,n=u8.length-2;i<n;i++){if(u8[i]===255&&u8[i+1]===216&&u8[i+2]===255){starts.push(i);if(starts.length>=10)break}}
+  let best=null,bw=0;for(const s of starts){const b=new Blob([u8.subarray(s)],{type:'image/jpeg'});try{const bm=await createImageBitmap(b);if(bm.width>bw){bw=bm.width;best=b}bm.close()}catch(e){}}
+  return best;
+}
+const mimeOf=p=>({png:'image/png',webp:'image/webp',gif:'image/gif',bmp:'image/bmp'})[p.split('.').pop().toLowerCase()]||'image/jpeg';
+async function loadImage(path){
+  const u8=await D.fs.readFile(path);const ex=exif(u8);let blob,rot=0;
+  if(RAW.test(path)){blob=await rawPreview(u8);rot=ex.ori||1;if(!blob)throw new Error('anteprima RAW non trovata')}
+  else blob=new Blob([u8],{type:mimeOf(path)});
+  return {u8,ex,blob,rot,bmp:await createImageBitmap(blob)};
+}
+function toCanvas(bmp,rot,max){
+  const k=Math.min(1,max/Math.max(bmp.width,bmp.height)),w=Math.round(bmp.width*k),h=Math.round(bmp.height*k),swap=rot===6||rot===8;
+  const c=document.createElement('canvas');c.width=swap?h:w;c.height=swap?w:h;const x=c.getContext('2d');
+  x.translate(c.width/2,c.height/2);x.rotate(rot===6?Math.PI/2:rot===8?-Math.PI/2:rot===3?Math.PI:0);x.drawImage(bmp,-w/2,-h/2,w,h);return c;
+}
+const canvasBlob=(c,q)=>new Promise(r=>c.toBlob(r,'image/jpeg',q));
+function camOf(ex){const c={};
+  if(ex.model)c.model=(low(ex.model).startsWith(low((ex.make||'').split(' ')[0]))?ex.model:((ex.make||'')+' '+ex.model)).replace(/NIKON CORPORATION/i,'Nikon').trim();
+  if(ex.lens)c.lens=ex.lens;if(ex.iso)c.iso=ex.iso;if(ex.f)c.f=+ex.f.toFixed(1);if(ex.exp)c.exp=ex.exp;if(ex.fl)c.fl=Math.round(ex.fl);return c}
+function camText(c){if(!c)return '';const e=c.exp?(c.exp>=1?c.exp+' s':'1/'+Math.round(1/c.exp)+' s'):'';return [e,c.f?'f/'+c.f:'',c.iso?'ISO '+c.iso:'',c.fl?c.fl+' mm':''].filter(Boolean).join(' · ')}
+function hashBytes(u8){let a=2166136261,b=5381,c=0;for(let i=0;i<u8.length;i++){const v=u8[i];a=Math.imul(a^v,16777619);b=(Math.imul(b,33)+v)|0;c=(c+v*(i&255))|0}
+  return u8.length.toString(36)+'-'+(a>>>0).toString(36)+(b>>>0).toString(36)+(c>>>0).toString(36)}
+function dhash(src){const c=document.createElement('canvas');c.width=9;c.height=8;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(src,0,0,9,8);
+  const d=x.getImageData(0,0,9,8).data,g=[];for(let i=0;i<72;i++)g.push(d[i*4]*.299+d[i*4+1]*.587+d[i*4+2]*.114);
+  let s='';for(let y=0;y<8;y++)for(let k=0;k<8;k++)s+=g[y*9+k]>g[y*9+k+1]?'1':'0';
+  let hex='';for(let i=0;i<64;i+=4)hex+=parseInt(s.slice(i,i+4),2).toString(16);return hex}
+
+/* ================= places: GPS -> town name, offline (GeoNames) ================= */
+let PL=null;
+async function places(){if(PL)return PL;if(!window.FTPLACES)await loadScript('places.js');const grid=new Map();
+  for(const r of window.FTPLACES.split('\n')){const [n,la,lo,cc,pr,c]=r.split('|');const o={n,la:+la,lo:+lo,cc,pr,c:c==='1'};const k=Math.floor(o.la)+','+Math.floor(o.lo);let a=grid.get(k);if(!a){a=[];grid.set(k,a)}a.push(o)}
+  window.FTPLACES=null;PL={grid};return PL}
+function nearestPl(P,la,lo,onlyC){let best=null,bd=1e9;const cs=Math.cos(la*Math.PI/180);
+  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const a=P.grid.get((Math.floor(la)+dy)+','+(Math.floor(lo)+dx));if(!a)continue;
+    for(const o of a){if(onlyC&&!o.c)continue;const d=(o.la-la)**2+((o.lo-lo)*cs)**2;if(d<bd){bd=d;best=o}}}return best?{o:best,km:Math.sqrt(bd)*111}:null}
+async function placeOf(la,lo){const P=await places();const c=nearestPl(P,la,lo,true),l=nearestPl(P,la,lo,false);if(!c&&!l)return null;
+  const main=c&&c.km<40?c.o:(l||c).o;const loc=l&&l.o!==main&&l.km<1.5&&(!c||l.km<c.km)?l.o.n:'';
+  const o={n:main.n,cc:main.cc};if(main.pr&&main.cc==='IT')o.pr=main.pr;if(loc)o.loc=loc;return o}
+const placeKey=pl=>pl?pl.n+'|'+(pl.pr||'')+'|'+pl.cc:'';
+function placeLabel(pl){if(!pl)return '';const c=pl.cc==='IT'?(pl.pr?' ('+pl.pr+')':''):', '+((window.FTCOUNTRY||{})[pl.cc]||pl.cc);return (pl.loc?pl.loc+' · ':'')+pl.n+c}
+
+/* ================= people and animals (local AI: InsightFace + YOLOv8) ================= */
+function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.charset='utf-8';s.src=src;s.onload=ok;s.onerror=()=>no(new Error('file non caricato: '+src));document.head.append(s)})}
+async function loadML(){if(!window.FTML)await loadScript('ml.js');await window.FTML.init();return window.FTML}
+const KS={f:{scale:400,dim:512,top:.5,avg:.42,cl:.45,prop:.55,sprite:'volti',kind:'persona'},a:{scale:127,dim:1000,top:.9,avg:.87,cl:.88,prop:.92,sprite:'animali',kind:'animale'}};
+const qv=(e,s)=>{const u=new Int8Array(e.length);for(let i=0;i<e.length;i++)u[i]=Math.max(-127,Math.min(127,Math.round(e[i]*s)));return u};
+const q128=fa=>qv(fa,300);
+const valid=(x,K)=>x&&x.d&&x.d.length===KS[K].dim;
+function cosI(a,b){let s=0,na=0,nb=0;for(let i=0;i<a.length;i++){s+=a[i]*b[i];na+=a[i]*a[i];nb+=b[i]*b[i]}return s/Math.sqrt(na*nb||1)}
+const personName=id=>(ST.people.find(p=>p.id===id)||{}).name||'';
+const personKind=id=>(ST.people.find(p=>p.id===id)||{}).kind||'persona';
+function samples(K,only,manual){const m=new Map();for(const pass of manual?[1]:[1,0])for(const p of ST.photos.values()){if(p.hidden||!p[K])continue;for(const x of p[K]){if(!x.p||x.p==='_x'||!valid(x,K)||(only&&x.p!==only)||!!x.m!==!!pass)continue;const a=m.get(x.p)||[];if(a.length<60){a.push(x.d);m.set(x.p,a)}}}return m}
+function bestMatch(d,K,sm,strict,not){const c=KS[K];let best=null,bs=-1,second=-1;
+  for(const [pid,arr] of sm){if(not&&not.includes(pid))continue;const sims=arr.map(x=>cosI(d,x)).sort((a,b)=>b-a);const top=sims[0],avg=sims.slice(0,3).reduce((a,b)=>a+b,0)/Math.min(3,sims.length);
+    const score=(top+avg)/2;if(score>bs){second=bs;bs=score;if(top>=(strict?c.prop:c.top)&&avg>=c.avg)best=pid;else best=null}else if(score>second)second=score}
+  bestMatch.s=bs;return best&&bs-second>=.06?best:null}
+/* keep the main group of a person/pet and release the faces that do not belong to it */
+function personRefs(pid,K){const out=[];for(const p of ST.photos.values()){if(p.hidden||!p[K])continue;p[K].forEach((x,i)=>{if(x.p===pid&&valid(x,K))out.push({p,i,d:x.d})})}return out}
+function coreOf(refs,K){
+  const th=K==='f'?.42:.85,cl=[];
+  for(const f of refs){let best=null,bs=th;for(const c of cl){let s=0,n=0,nf=0;for(let i=0;i<f.d.length;i++){s+=f.d[i]*c.sum[i];n+=c.sum[i]*c.sum[i];nf+=f.d[i]*f.d[i]}const sim=s/Math.sqrt(n*nf||1);if(sim>bs){bs=sim;best=c}}
+    if(best){best.m.push(f);for(let i=0;i<f.d.length;i++)best.sum[i]+=f.d[i]}else cl.push({m:[f],sum:Float32Array.from(f.d)})}
+  cl.sort((a,b)=>b.m.length-a.m.length);return cl;
+}
+function simToCore(f,core){let s=0,n=0,nf=0;for(let i=0;i<f.d.length;i++){s+=f.d[i]*core.sum[i];n+=core.sum[i]*core.sum[i];nf+=f.d[i]*f.d[i]}return s/Math.sqrt(n*nf||1)}
+async function cleanPerson(pid,silent){
+  const per=ST.people.find(p=>p.id===pid);if(!per)return 0;const K=per.kind==='animale'?'a':'f';
+  const refs=personRefs(pid,K);let n=0;const gone=[];
+  if(refs.length>=3){const cl=coreOf(refs,K),core=cl[0],keep=new Set(core.m);
+  for(const f of refs){if(keep.has(f))continue;if(simToCore(f,core)>=(K==='f'?.4:.85))continue;setFace(f.p,f.i,'',K);gone.push([f.p,f.i]);n++;if(n%200===0)await tick()}}
+  if(n)V.undo={pid,K,gone};
+  /* leftovers of the old recognition: old faces and name tags with no matching new face */
+  const nm=low(per.name);let tg=0;
+  for(const p of ST.photos.values()){
+    let ch=false;const fl=(p.f||[]).map(x=>{if(x.p===pid&&!valid(x,'f')){ch=true;return {...x,p:''}}return x});
+    const has=[...fl,...(p.a||[])].some(x=>x.p===pid&&(valid(x,'f')||valid(x,'a')));
+    const tags=(p.tags||[]).filter(t=>!(low(t)===nm&&!has&&p.fv===3));
+    if(tags.length!==(p.tags||[]).length){ch=true;tg++}
+    if(ch)upd(p,{f:fl,tags});
+  }
+  n+=tg;
+  if(!silent){toast(n?per.name+': sistemate '+n+' foto che non c\'entravano ('+(n-tg)+' volti, '+tg+' tag rimasti dal vecchio riconoscimento).':per.name+': nessun volto da togliere.');render()}
+  return n;
+}
+async function cleanAll(){let tot=0;for(const per of [...ST.people]){tot+=await cleanPerson(per.id,true);await tick()}toast(tot?'Tolti '+tot+' volti assegnati per errore':'Nessun volto da togliere');render()}
+function tagsWith(p,name,add){const t=(p.tags||[]).filter(x=>low(x)!==low(name));if(add&&name)t.push(name);return t}
+/* person tags rebuilt from the faces actually assigned (only for photos analysed with the new recognition) */
+function retag(p){if(p.fv!==3)return p.tags||[];const names=new Set(ST.people.map(x=>low(x.name)));const t=(p.tags||[]).filter(x=>!names.has(low(x)));
+  for(const x of [...(p.f||[]),...(p.a||[])])if(x.p&&x.p!=='_x'){const n=personName(x.p);if(n&&!t.some(y=>low(y)===low(n)))t.push(n)}return t}
+/* a person appears at most once in a photo: give the face to i, release it elsewhere in the same photo */
+function assign(p,i,pid,K,manual){const arr=p[K],me=arr[i];arr.forEach((y,j)=>{if(j===i||y.p==='_x')return;
+    if(me.b&&y.b&&sameFace(me.b,y.b,valid(me,K)?me.d:null,valid(y,K)?y.d:null)){y.p='_x';delete y.m}else if(y.p===pid&&!manual&&!y.m){y.p='';delete y.m}});arr[i].p=pid;
+  if(manual){arr[i].m=1;if(arr[i].n)arr[i].n=arr[i].n.filter(x=>x!==pid)}else delete arr[i].m}
+/* boxes as [x1,y1,x2,y2]: a face whose centre is inside the animal box and is at least a fifth of its width means it is a person */
+function humanIn(fb,ab){const cx=(fb[0]+fb[2])/2,cy=(fb[1]+fb[3])/2;return cx>ab[0]&&cx<ab[2]&&cy>ab[1]&&cy<ab[3]&&(fb[2]-fb[0])>=(ab[2]-ab[0])*.2}
+const rb=b=>[b[0],b[1],b[0]+b[2],b[1]+b[3]];
+/* species tags follow the animals that are still there */
+function kindTags(p,tags){const live=new Set((p.a||[]).filter(x=>x.p!=='_x').map(x=>x.k));const all=new Set(Object.values({14:'uccello',15:'gatto',16:'cane',17:'cavallo',18:'pecora',19:'mucca',20:'elefante',21:'orso',22:'zebra',23:'giraffa'}));
+  return (tags||[]).filter(t=>!all.has(low(t))||live.has(low(t)))}
+function repairAnimals(){ST.unk++;let n=0;for(const p of ST.photos.values()){if(!p.a||!p.a.length||!p.f||!p.f.length)continue;let ch=false;
+  p.a.forEach(x=>{if(x.p==='_x'||x.m||!x.b)return;if(p.f.some(f=>f.b&&f.p!=='_x'&&humanIn(rb(f.b),rb(x.b)))){x.p='_x';ch=true;n++}});
+  if(ch)upd(p,{a:p.a,tags:kindTags(p,p.tags)})}return n}
+const IGTH={f:.5,a:.9};
+function centroid(list){const L=list[0].length,c=new Float32Array(L);for(const d of list){let n=0;for(let i=0;i<L;i++)n+=d[i]*d[i];n=Math.sqrt(n)||1;for(let i=0;i<L;i++)c[i]+=d[i]/n}
+  let n=0;for(let i=0;i<L;i++)n+=c[i]*c[i];n=Math.sqrt(n)||1;return Array.from(c,v=>+(v/n).toFixed(4))}
+function simC(d,c){let s=0,n=0;for(let i=0;i<d.length;i++){s+=d[i]*c[i];n+=d[i]*d[i]}return s/(Math.sqrt(n)||1)}
+let IGC=null;
+function igList(K){const ig=ST.meta.ign||[];if(!IGC||IGC.n!==ig.length||IGC.root!==ST.root)IGC={n:ig.length,root:ST.root,f:[],a:[]};
+  if(!IGC.f.length&&!IGC.a.length)for(const g of ig)(IGC[g.K]||[]).push(Float32Array.from(g.c));return IGC[K]}
+function isIgnored(d,K){if(!d)return false;const L=d.length,th=IGTH[K];let n=0;for(let i=0;i<L;i++)n+=d[i]*d[i];n=Math.sqrt(n)||1;
+  for(const c of igList(K)){if(c.length!==L)continue;let s=0;for(let i=0;i<L;i++)s+=d[i]*c[i];if(s/n>=th)return true}return false}
+/* put back the ignored faces that an earlier bug had turned into "to recognise" */
+async function reapplyIgnored(){let n=0,k=0,last=performance.now();const ps=[...ST.photos.values()].filter(p=>!p.hidden&&(p.f||p.a));
+  for(const p of ps){for(const K of ['f','a']){if(!p[K])continue;let ch=false;p[K].forEach(x=>{if(!x.p&&valid(x,K)&&isIgnored(x.d,K)){x.p='_x';ch=true;n++}});
+      if(ch)upd(p,{[K]:p[K],tags:K==='a'?kindTags(p,p.tags):p.tags})}
+    if(++k%200===0&&performance.now()-last>40){busy('Rimetto a posto i volti ignorati… '+Math.round(100*k/ps.length)+'%');await frame();last=performance.now()}}
+  ST.unk++;await flush();return n}
+async function ignoreGroup(faces,K){
+  busy('Ignoro questo gruppo e quelli che gli somigliano…');await frame();
+  for(const f of faces)setFace(f.p,f.i,'_x',K);
+  const c=centroid(faces.map(f=>f.d));ST.meta.ign=[...(ST.meta.ign||[]),{K,c,n:faces.length,t:Date.now()}];await saveMeta();
+  let more=0,k=0,last=performance.now();const ps=[...ST.photos.values()].filter(p=>!p.hidden&&p[K]);
+  for(const p of ps){let ch=false;p[K].forEach(x=>{if(!x.p&&valid(x,K)&&simC(x.d,c)>=IGTH[K]){x.p='_x';ch=true;more++}});if(ch)upd(p,{[K]:p[K],tags:K==='a'?kindTags(p,p.tags):p.tags});
+    if(++k%300===0&&performance.now()-last>40){busy('Ignoro… '+Math.round(100*k/ps.length)+'%');await frame();last=performance.now()}}
+  await flush();toast('Ignorati '+faces.length+' volti'+(more?' + altri '+more+' simili in altre foto':''));render()}
+function unignoreAll(K){let n=0;for(const p of ST.photos.values()){if(!p[K])continue;let ch=false;p[K].forEach(x=>{if(x.p==='_x'){x.p='';ch=true;n++}});if(ch)upd(p,{[K]:p[K]})}
+  ST.meta.ign=(ST.meta.ign||[]).filter(g=>g.K!==K);ST.unk++;saveMeta();toast(n+' volti tornati da riconoscere');render()}
+function inMin(a,b){const x1=Math.max(a[0],b[0]),y1=Math.max(a[1],b[1]),x2=Math.min(a[0]+a[2],b[0]+b[2]),y2=Math.min(a[1]+a[3],b[1]+b[3]);const i=Math.max(0,x2-x1)*Math.max(0,y2-y1);return i/(Math.min(a[2]*a[3],b[2]*b[3])||1)}
+function cosF(a,b){if(!a||!b||a.length!==b.length)return 0;let s=0,na=0,nb=0;for(let i=0;i<a.length;i++){s+=a[i]*b[i];na+=a[i]*a[i];nb+=b[i]*b[i]}return s/Math.sqrt(na*nb||1)}
+function sameFace(r1,r2,e1,e2){if(ioub(r1,r2)>.4||inMin(r1,r2)>.55)return true;return inMin(r1,r2)>0&&cosF(e1,e2)>.7}
+function dedupeBoxes(list){const out=[];for(const f of list||[]){const b=f.box,r=[b[0],b[1],b[2]-b[0],b[3]-b[1]];if(out.some(o=>sameFace(o._r,r,o.e,f.e)))continue;f._r=r;out.push(f)}return out}
+function onePerPhoto(F){const by=new Map();F.forEach((x,i)=>{if(x.p&&x.p!=='_x'){if(!by.has(x.p))by.set(x.p,[]);by.get(x.p).push(i)}});
+  for(const ix of by.values()){if(ix.length<2)continue;const man=ix.filter(i=>F[i].m),auto=ix.filter(i=>!F[i].m).sort((a,b)=>(F[b]._s||0)-(F[a]._s||0));
+    (man.length?auto:auto.slice(1)).forEach(i=>{F[i].p=''})}}
+/* one-time repair: duplicate boxes of the same face, and the same person twice in one photo */
+function repairFaces(){ST.unk++;let dup=0,one=0;const sm={f:samples('f'),a:samples('a')};
+  for(const p of ST.photos.values())for(const K of ['f','a']){const arr=p[K];if(!arr||arr.length<2)continue;let ch=false;
+    for(let i=0;i<arr.length;i++){if(arr[i].p==='_x'||!arr[i].b)continue;for(let j=0;j<i;j++){if(arr[j].p==='_x'||!arr[j].b)continue;
+      if(sameFace(arr[i].b,arr[j].b,valid(arr[i],K)?arr[i].d:null,valid(arr[j],K)?arr[j].d:null)){if(arr[i].p&&(!arr[j].p||arr[i].m&&!arr[j].m)){arr[j].p=arr[i].p;if(arr[i].m)arr[j].m=1}arr[i].p='_x';delete arr[i].m;ch=true;dup++;break}}}
+    const before=arr.filter(x=>x.p&&x.p!=='_x').length;
+    arr.forEach(x=>{if(x.p&&x.p!=='_x'&&!x.m&&valid(x,K)){const s=sm[K].get(x.p)||[];x._s=Math.max(0,...s.map(v=>cosI(x.d,v)).filter(v=>v<.999))}});
+    onePerPhoto(arr);arr.forEach(x=>delete x._s);
+    const after=arr.filter(x=>x.p&&x.p!=='_x').length;if(after<before){ch=true;one+=before-after}
+    if(ch)upd(p,{[K]:arr,tags:retag(p)})}
+  return {dup,one}}
+/* two people who look alike (twins, siblings): move every automatic face to whichever of the two it resembles more */
+async function separate(A,B,K){
+  ST.unk++;  let sa=samples(K,A,true).get(A)||[],sb=samples(K,B,true).get(B)||[];
+  if(sa.length<3)sa=samples(K,A).get(A)||[];if(sb.length<3)sb=samples(K,B).get(B)||[];
+  if(!sa.length||!sb.length)return 0;
+  const sc=(d,arr)=>{const s=arr.map(x=>cosI(d,x)).filter(v=>v<.999).sort((a,b)=>b-a).slice(0,3);return s.length?s.reduce((a,b)=>a+b,0)/s.length:0};
+  let moved=0,n=0;
+  for(const p of ST.photos.values()){if(p.hidden||!p[K])continue;let ch=false;
+    p[K].forEach((x,i)=>{if(x.m||!valid(x,K)||(x.p!==A&&x.p!==B))return;const a=sc(x.d,sa),b=sc(x.d,sb);const to=b-a>.03?B:a-b>.03?A:x.p;
+      if(to!==x.p&&!(x.n||[]).includes(to)&&!p[K].some((y,j)=>j!==i&&y.p===to)){x.p=to;ch=true;moved++}});
+    if(ch)upd(p,{[K]:p[K],tags:retag(p)});if(++n%2000===0)await tick()}
+  return moved}
+function rejectFace(p,i,pid,K){const x=p[K][i];x.n=[...new Set([...(x.n||[]),pid])];setFace(p,i,'',K);organizeSoon()}
+async function moveFaces(refs,name,K,from){
+  for(const [p,i] of refs){const x=p[K][i];x.n=[...new Set([...(x.n||[]),from])]}
+  const per=await nameFaces(refs,name,K);if(!per||per.id===from)return;
+  const m=await separate(from,per.id,K);
+  toast(refs.length+' volti spostati su '+per.name+(m?' · altri '+m+' riassegnati confrontando '+personName(from)+' e '+per.name:''));render()}
+function ioub(a,b){const x1=Math.max(a[0],b[0]),y1=Math.max(a[1],b[1]),x2=Math.min(a[0]+a[2],b[0]+b[2]),y2=Math.min(a[1]+a[3],b[1]+b[3]);const i=Math.max(0,x2-x1)*Math.max(0,y2-y1);return i/(a[2]*a[3]+b[2]*b[3]-i||1)}
+async function sprite(list){if(!list.length)return null;const sp=document.createElement('canvas');sp.width=64*list.length;sp.height=64;const x=sp.getContext('2d');
+  list.forEach((c,i)=>x.drawImage(c,0,0,c.width,c.height,i*64,0,64,64));return canvasBlob(sp,.82)}
+function cropOf(src,box,pad){const w=box[2]-box[0],h=box[3]-box[1],s=Math.max(w,h)*pad,c=document.createElement('canvas');c.width=c.height=96;
+  c.getContext('2d').drawImage(src,box[0]+w/2-s/2,box[1]+h/2-s/2,s,s,0,0,96,96);return c}
+/* analyse one photo (canvas ~1600px): people + animals, inherit names from older analysis by box overlap */
+async function analyse(p,c,sms){
+  const ml=await loadML(),W=c.width,H=c.height,rel=b=>[b[0]/W,b[1]/H,(b[2]-b[0])/W,(b[3]-b[1])/H].map(v=>+v.toFixed(4));
+  const fs=dedupeBoxes(await ml.faces(c)),as=dedupeBoxes(await ml.animals(c)).filter(a=>!fs.some(f=>humanIn(f.box,a.box)));
+  const inherit=(x,olds)=>{const o=olds.find(o=>o.b&&ioub(o.b,x.b)>.5);if(o){if(o.n)x.n=o.n;if(o.p==='_x')x.p='_x';else if(o.m&&o.p){x.p=o.p;x.m=1}}return x};
+  const F=fs.map(f=>{const b=rel(f.box),d=qv(f.e,KS.f.scale);const big=(f.box[2]-f.box[0])>=56;const x=inherit({b,d,p:''},p.fv===3?(p.f||[]):[]);
+    if(!x.p&&big){x.p=bestMatch(d,'f',sms.f,false,x.n)||'';x._s=bestMatch.s}return x});
+  const A=as.map(a=>{const b=rel(a.box),d=qv(a.e,KS.a.scale);const x=inherit({b,d,k:a.kind,p:''},p.av===1?(p.a||[]):[]);if(!x.p){x.p=bestMatch(d,'a',sms.a,false,x.n)||'';x._s=bestMatch.s}return x});
+  onePerPhoto(F);onePerPhoto(A);ST.unk++;
+  for(const [K,L] of [['f',F],['a',A]])for(const x of L)if(!x.p&&isIgnored(x.d,K))x.p='_x';
+  if(F.length)await writeBlob(spritePath(p.id,'f'),await sprite(fs.map(f=>cropOf(c,f.box,1.5))));
+  if(A.length)await writeBlob(spritePath(p.id,'a'),await sprite(as.map(a=>cropOf(c,a.box,1.05))));
+  let tags=p.tags||[];
+  for(const x of [...F,...A])if(x.p)tags=tagsWith({tags},personName(x.p),true);
+  for(const k of new Set(A.map(a=>a.k)))tags=tagsWith({tags},k,true);
+  upd(p,{f:F,a:A,fv:3,av:1,facesDone:true,tags});
+  return {faces:F.length,animals:A.length};
+}
+function faceEl(p,i,onX,title,K){
+  K=K||'f';const d=document.createElement('div');d.className='face';
+  const s=document.createElement('span');s.className='fimg';s.title=title||'';s.style.backgroundPosition=(-64*i)+'px 0';
+  fileURL(spritePath(p.id,K)).then(u=>{if(u)s.style.backgroundImage='url('+u+')'});
+  s.onclick=()=>openPhoto(p.id);d.append(s);
+  if(onX){const b=document.createElement('button');b.type='button';b.textContent='✕';b.setAttribute('aria-label',title||'Togli');b.onclick=e=>{e.stopPropagation();onX()};d.append(b)}
+  return d;
+}
+function leaveUnnamed(list,K){const by=new Map();for(const f of list){const x=f.p[K]&&f.p[K][f.i];if(x&&!x.p){x.u=1;by.set(f.p.id,f.p)}}
+  for(const p of by.values())upd(p,{[K]:p[K]});ST.unk++;render();toast(list.length+(K==='a'?' animali lasciati senza nome: restano cercabili per tipo (cavallo, gatto…)':' volti lasciati senza nome'))}
+function unnamedBack(K){let n=0;for(const p of ST.photos.values()){let ch=false;for(const x of p[K]||[])if(x.u){delete x.u;ch=true;n++}if(ch)upd(p,{[K]:p[K]})}ST.unk++;render();toast(n+' di nuovo da riconoscere')}
+function setFace(p,i,person,K){
+  K=K||'f';if(!person)ST.unk++;const arr=p[K];const old=arr[i].p;if(person&&person!=='_x')assign(p,i,person,K,true);else{arr[i].p=person;delete arr[i].m}let tags=p.tags||[];
+  if(old&&old!=='_x'&&!p.f?.some(x=>x.p===old)&&!p.a?.some(x=>x.p===old))tags=tagsWith(p,personName(old),false);
+  if(person&&person!=='_x')tags=tagsWith({tags},personName(person),true);
+  if(K==='a')tags=kindTags(p,tags);
+  upd(p,{[K]:arr,tags});
+}
+async function nameFaces(refs,name,K){
+  K=K||'f';name=name.trim();if(!name)return;const kind=KS[K].kind;
+  let per=ST.people.find(x=>low(x.name)===low(name)&&(x.kind||'persona')===kind);
+  if(!per){per={id:'P'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name,kind};ST.people.push(per);await savePeople()}
+  for(const [p,i] of refs){assign(p,i,per.id,K,true);upd(p,{[K]:p[K],tags:tagsWith(p,per.name,true)})}
+  busy('Salvato. Cerco altre foto di '+per.name+'…');await frame();
+  /* quick pass against this person only, full comparison with everyone only for the few candidates */
+  const mine=(samples(K,per.id).get(per.id)||[]).map(d=>{let n=0;for(let i=0;i<d.length;i++)n+=d[i]*d[i];return {d,n:Math.sqrt(n)||1}});
+  const cand=[];const ps=[...ST.photos.values()].filter(p=>!p.hidden&&p[K]&&!p[K].some(y=>y.p===per.id));const th=KS[K].prop;let last=performance.now();
+  for(let k=0;k<ps.length;k++){const p=ps[k];
+    p[K].forEach((x,i)=>{if(x.p||!valid(x,K)||(x.n||[]).includes(per.id))return;const d=x.d,L=d.length;let nf=0;for(let j=0;j<L;j++)nf+=d[j]*d[j];nf=Math.sqrt(nf)||1;
+      for(const m of mine){let s=0;const e=m.d;for(let j=0;j<L;j++)s+=d[j]*e[j];if(s/(nf*m.n)>=th){cand.push([p,i]);break}}});
+    if(performance.now()-last>40){busy('Cerco altre foto di '+per.name+'… '+Math.round(100*k/ps.length)+'%');await frame();last=performance.now()}}
+  let extra=0;if(cand.length){const sm=samples(K);const got=new Set();
+    for(const [p,i] of cand){const x=p[K][i];if(got.has(p.id)||x.p)continue;if(bestMatch(x.d,K,sm,true,x.n)===per.id){x.p=per.id;got.add(p.id);extra++;upd(p,{[K]:p[K],tags:tagsWith(p,per.name,true)})}}}
+  toast(per.name+': '+refs.length+(K==='f'?' volti':' foto')+(extra?' + '+extra+' trovati da solo':''));render();organizeSoon();return per;
+}
+async function renamePerson(id,name){
+  name=name.trim();const per=ST.people.find(p=>p.id===id);if(!per||!name||name===per.name)return;
+  const old=per.name;per.name=name;await savePeople();await renamePersonDir(old,name);
+  for(const p of ST.photos.values())if(p.f?.some(x=>x.p===id)||p.a?.some(x=>x.p===id))upd(p,{tags:tagsWith({tags:tagsWith(p,old,false)},name,true)});
+  toast('Rinominato in '+name);render();
+}
+async function deletePerson(id){
+  ST.unk++;  const name=personName(id);
+  for(const p of ST.photos.values()){let ch=false;for(const K of ['f','a'])(p[K]||[]).forEach(x=>{if(x.p===id){x.p='';ch=true}});if(ch)upd(p,{f:p.f,a:p.a,tags:tagsWith(p,name,false)})}
+  ST.people=ST.people.filter(p=>p.id!==id);await savePeople();V.view='people';render();
+}
+function unknown(K,cap){const out=[];const ps=[...ST.photos.values()].filter(p=>!p.hidden&&p[K]&&p[K].length).sort((a,b)=>(b.taken||0)-(a.taken||0));
+  for(const p of ps){p[K].forEach((x,i)=>{if(!x.p&&!x.u&&valid(x,K))out.push({p,i,d:x.d,k:x.k})});if(out.length>=cap)break}return out}
+const CLC={};
+function clusters(K){const c=CLC[K];
+  if(!c||c.v!==ST.unk||c.root!==ST.root){CLC[K]={v:ST.unk,root:ST.root,cl:clustersNow(K)};return CLC[K].cl}
+  if(c.ver!==ST.ver){c.ver=ST.ver;c.cl=c.cl.map(g=>{g.faces=g.faces.filter(f=>{const x=f.p[K]&&f.p[K][f.i];return x&&!x.p&&!f.p.hidden});return g}).filter(g=>g.faces.length).sort((a,b)=>b.faces.length-a.faces.length)}
+  return c.cl}
+function clustersNow(K){
+  const un=unknown(K,2500),cl=[],th=KS[K].cl;
+  for(const f of un){const d=f.d,L=d.length;let nf=0;for(let i=0;i<L;i++)nf+=d[i]*d[i];nf=Math.sqrt(nf)||1;let best=null,bs=th;
+    for(const c of cl){const S=c.sum;let s=0;for(let i=0;i<L;i++)s+=d[i]*S[i];const sim=s/(nf*c.nn);if(sim>bs){bs=sim;best=c}}
+    if(best){best.faces.push(f);const S=best.sum;let n=0;for(let i=0;i<L;i++){S[i]+=d[i];n+=S[i]*S[i]}best.nn=Math.sqrt(n)||1}
+    else cl.push({faces:[f],sum:Float32Array.from(d),nn:nf,k:f.k})}
+  return cl.sort((a,b)=>b.faces.length-a.faces.length);
+}
+
+/* ================= scanning ================= */
+function hashId(s){let a=2166136261,b=5381;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,16777619);b=Math.imul(b,33)^c}return 'L'+(a>>>0).toString(36)+(b>>>0).toString(36)}
+function albumFromPath(p){const a=albumRaw(p),m=ST.meta.albRen||{};return m[a]!=null?m[a]:a}
+function albumRaw(p){const parts=p.split(/[\\/]/);parts.pop();
+  for(let k=0;k<2&&parts.length;k++){const n=parts.pop();if(!n||/:$/.test(n))break;if(/^\d{3}[A-Z0-9_]{5}$/i.test(n)||/^\d{1,3}$/.test(n)||GENERIC.has(low(n))||n===baseName(HOME))continue;return n}return ''}
+async function walk(dir,out,depth){
+  if(depth>12||RUN.stop)return;if(low(dir)===low(ST.root))return;
+  let ents;try{ents=await D.fs.readdir(dir)}catch(e){return}
+  for(const e of ents){if(RUN.stop)return;const n=e.name;if(n.startsWith('.')||SKIP.has(low(n)))continue;const p=join(dir,n);
+    if(e.isDirectory){await walk(p,out,depth+1);$('sprog').textContent='Cerco foto… '+out.length+' trovate'}
+    else if(e.isFile&&(IMG.test(n)||RAW.test(n)||VID.test(n)))out.push(p)}
+}
+async function analyseExtra(p,c){const ml=await loadML();const e=await ml.clipImage(c);upd(p,{c:b64(qv(e,200)),sh:ml.sharpness(c),cv:1});p._c=null}
+const LBL={rosso:'Red',giallo:'Yellow',verde:'Green',blu:'Blue',viola:'Purple'},LBLR=Object.fromEntries(Object.entries(LBL).map(([k,v])=>[low(v),k]));
+const rawOf=p=>p.raw||(RAW.test(p.path)?p.path:'');
+const xmpPath=f=>f.replace(/\.[^.\\/]+$/,'.xmp');
+function xmpGet(txt,k){const m=new RegExp('xmp:'+k+'="([^"]*)"').exec(txt)||new RegExp('<xmp:'+k+'>([^<]*)</xmp:'+k+'>').exec(txt);return m?m[1]:null}
+async function readXmp(p){const f=rawOf(p);if(!f)return;const x=xmpPath(f);if(!(await D.fs.exists(x).catch(()=>false)))return;
+  try{const t=await D.fs.readFile(x,'utf8');const r=parseInt(xmpGet(t,'Rating'));const l=LBLR[low(xmpGet(t,'Label')||'')];const u={};if(r>=0&&r<=5&&p.r==null)u.r=r;if(l&&p.l==null)u.l=l;if(Object.keys(u).length)upd(p,u)}catch(e){}}
+async function writeXmp(p){const f=rawOf(p);if(!f||!D||!D.fs)return;const x=xmpPath(f);
+  const set=(t,k,v)=>{if(new RegExp('xmp:'+k+'="[^"]*"').test(t))return t.replace(new RegExp('xmp:'+k+'="[^"]*"'),'xmp:'+k+'="'+v+'"');
+    if(new RegExp('<xmp:'+k+'>[^<]*</xmp:'+k+'>').test(t))return t.replace(new RegExp('<xmp:'+k+'>[^<]*</xmp:'+k+'>'),'<xmp:'+k+'>'+v+'</xmp:'+k+'>');
+    return t.replace(/<rdf:Description\b/,m=>m+(/xmlns:xmp=/.test(t)?'':' xmlns:xmp="http://ns.adobe.com/xap/1.0/"')+' xmp:'+k+'="'+v+'"')};
+  let t='';try{if(await D.fs.exists(x))t=await D.fs.readFile(x,'utf8')}catch(e){}
+  if(!/<rdf:Description\b/.test(t))t='<x:xmpmeta xmlns:x="adobe:ns:meta/" x:xmptk="Fototeca">\n <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">\n  <rdf:Description rdf:about="" xmlns:xmp="http://ns.adobe.com/xap/1.0/"/>\n </rdf:RDF>\n</x:xmpmeta>\n';
+  t=set(t,'Rating',String(p.r||0));t=set(t,'Label',p.l?LBL[p.l]:'');
+  try{await D.fs.writeFile(x,t,'utf8')}catch(e){toast('XMP non scritto: '+errMsg(e))}}
+const VMAX=400e6,NOPV=/\.(avi|3gp|3g2|wmv|mpg|mpeg|flv|mts|m2ts|vob|divx|asf)$/i;
+const canPreview=p=>!NOPV.test(p.path||'')&&(p.size||0)<=VMAX;
+const vmime=p=>({webm:'video/webm',mov:'video/quicktime',mkv:'video/x-matroska'})[p.split('.').pop().toLowerCase()]||'video/mp4';
+function videoFrom(u8,path){return new Promise((ok,no)=>{const url=URL.createObjectURL(new Blob([u8],{type:vmime(path)})),v=document.createElement('video');v.muted=true;v.preload='auto';
+  const done=(e,r)=>{clearTimeout(tm);if(e){URL.revokeObjectURL(url);no(e)}else ok({v,url,...r})};const tm=setTimeout(()=>done(new Error('formato video non leggibile qui')),20000);
+  v.onerror=()=>done(new Error('formato video non leggibile qui'));
+  v.onloadedmetadata=()=>{v.currentTime=Math.min(1,(v.duration||2)/3);v.onseeked=()=>done(null,{dur:v.duration,w:v.videoWidth,h:v.videoHeight})};v.src=url})}
+async function indexVideo(path,opts,sm,errs){
+  let st;try{st=await D.fs.stat(path)}catch(e){return 'skip'}
+  const old=ST.photos.get(hashId(low(path)))||pathIdx().get(low(path)),id=old?old.id:hashId(low(path));if(old&&(old.hidden||(old.mtime===st.mtimeMs&&old.vdone&&(!opts.faces||old.cv===1||!old.w))))return 'skip';
+  const doc={path,raw:'',name:baseName(path).replace(/\.[^.]+$/,''),size:st.size,type:'video',mtime:st.mtimeMs,taken:(old&&old.taken)||st.mtimeMs,vdone:true};
+  if(!old&&opts.moved){const k='v:'+st.size,m=opts.moved.get(k);if(m&&ST.photos.get(m.id)===m){opts.moved.delete(k);await transferMoved(m,id,{path,size:st.size,mtime:st.mtimeMs,name:doc.name},opts);return {added:false,moved:true,faces:0,animals:0}}}
+  let p=old;if(old)upd(old,doc);else{p={id,...doc,album:opts.album?albumFromPath(path):'',tags:[],fav:false,createdAt:Date.now()};addPhoto(p)}
+  let r={faces:0,animals:0};
+  const noPv=()=>{errs.np=(errs.np||0)+1;return {added:!old,...r}};
+  if(st.size>VMAX||NOPV.test(path))return noPv();
+  let u8;try{u8=await D.fs.readFile(path)}catch(e){return noPv()}
+  try{const V2=await videoFrom(u8,path);if(!V2.w||!V2.h){URL.revokeObjectURL(V2.url);return noPv()}const k=Math.min(1,1600/Math.max(V2.w,V2.h)),c=document.createElement('canvas');c.width=Math.round(V2.w*k);c.height=Math.round(V2.h*k);c.getContext('2d').drawImage(V2.v,0,0,c.width,c.height);URL.revokeObjectURL(V2.url);
+    const tc=toCanvas(c,0,480);await writeBlob(thumbPath(id),await canvasBlob(tc,.8));upd(p,{dur:V2.dur,w:c.width,h:c.height,ph:dhash(tc),hx:hashBytes(u8)});
+    if(opts.faces){if(!(p.fv===3&&p.av===1))r=await analyse(p,c,sm);if(p.cv!==1)await analyseExtra(p,c)}}
+  catch(e){return noPv()}
+  return {added:!old,...r};
+}
+async function indexFile(g,opts,sm,errs){
+  if(g.vid)return indexVideo(g.vid,opts,sm,errs);
+  const path=g.img||g.raw;
+  let st;try{st=await D.fs.stat(path)}catch(e){return 'skip'}
+  const old=ST.photos.get(hashId(low(path)))||pathIdx().get(low(path)),id=old?old.id:hashId(low(path));
+  if(old&&(old.hidden||(old.mtime===st.mtimeMs&&old.hx&&old.ph&&old.gpsDone&&(!opts.faces||(old.fv===3&&old.av===1&&old.cv===1)))))return 'skip';
+  let L;try{L=await loadImage(path)}catch(e){if(g.img&&g.raw&&path===g.img)L=await loadImage(g.raw);else throw e}
+  const rot=L.rot,sw=rot===6||rot===8,w=sw?L.bmp.height:L.bmp.width,h=sw?L.bmp.width:L.bmp.height;
+  const tc=toCanvas(L.bmp,rot,480);await writeBlob(thumbPath(id),await canvasBlob(tc,.82));
+  const doc={path,raw:(g.img&&g.raw)?g.raw:'',name:baseName(path).replace(/\.[^.]+$/,''),size:st.size,type:RAW.test(path)?'image/x-raw':mimeOf(path),
+    w,h,taken:exifDate(L.ex.dto||L.ex.dt)||st.mtimeMs,mtime:st.mtimeMs,cam:camOf(L.ex),hx:hashBytes(L.u8),ph:dhash(tc),gpsDone:true};
+  if(L.ex.lat!=null){doc.gps=[+L.ex.lat.toFixed(5),+L.ex.lon.toFixed(5)];try{doc.pl=await placeOf(L.ex.lat,L.ex.lon)}catch(e){}}
+  if(!old&&opts.moved){const m=opts.moved.get(doc.hx);if(m&&ST.photos.get(m.id)===m&&m.size===doc.size){opts.moved.delete(doc.hx);await transferMoved(m,id,doc,opts);L.bmp.close();return {added:false,moved:true,faces:0,animals:0}}}
+  let p=old;
+  if(old)upd(old,doc);else{p={id,...doc,album:opts.album?albumFromPath(path):'',tags:[],fav:false,createdAt:Date.now()};addPhoto(p)}
+  if(!old||old.mtime!==st.mtimeMs)await readXmp(p);
+  let r={faces:0,animals:0};
+  const needAI=opts.faces&&!(p.fv===3&&p.av===1),needX=opts.faces&&p.cv!==1;
+  if(needAI||needX){const c=toCanvas(L.bmp,rot,1600);if(needAI)r=await analyse(p,c,sm);if(needX)await analyseExtra(p,c)}
+  L.bmp.close();
+  return {added:!old,...r};
+}
+/* a photo that changed folder or name: same content, so it keeps names, album, stars and faces */
+async function transferMoved(m,id,doc,opts){
+  const base=baseName(m.path).replace(/\.[^.]+$/,''),userName=m.name&&m.name!==base;
+  const p={...m,...doc,id,name:userName?m.name:doc.name,album:m.album||(opts.album?albumFromPath(doc.path):''),createdAt:m.createdAt||Date.now()};
+  for(const K of ['f','a']){const from=spritePath(m.id,K),to=spritePath(id,K);if(await D.fs.exists(from).catch(()=>false)){await mk(dirName(to));await D.fs.rename(from,to).catch(()=>{});if(UC.has(to)){URL.revokeObjectURL(UC.get(to));UC.delete(to)}}}
+  const th=thumbPath(m.id),tn=thumbPath(id);if(!(await D.fs.exists(tn).catch(()=>false))&&await D.fs.exists(th).catch(()=>false)){await mk(dirName(tn));await D.fs.rename(th,tn).catch(()=>{})}else D.fs.rm(th,{force:true}).catch(()=>{});
+  ST.photos.delete(m.id);ST.buf.push(JSON.stringify({id:m.id,_del:true}));addPhoto(p);
+}
+/* a photo whose file no longer exists leaves the archive (its thumbnails too) */
+async function removeGone(list){
+  for(const p of list){if(ST.photos.get(p.id)!==p)continue;ST.photos.delete(p.id);ST.buf.push(JSON.stringify({id:p.id,_del:true}));
+    D.fs.rm(thumbPath(p.id),{force:true}).catch(()=>{});for(const K of ['f','a'])D.fs.rm(spritePath(p.id,K),{force:true}).catch(()=>{})}
+  ST.ver++;ST.unk++;await flush();scheduleRender()}
+function askGone(list){
+  let box=$('gone');if(!box){box=document.createElement('section');box.className='card';box.id='gone';$('migr').after(box)}
+  box.hidden=false;box.replaceChildren();const h=document.createElement('h3');h.textContent=list.length+' foto non si trovano più';
+  const n=document.createElement('p');n.className='note';n.textContent='Sono nell\'archivio ma i file non sono più nelle cartelle. Se le hai cancellate o spostate fuori dalle cartelle controllate, puoi toglierle. Se invece è un disco staccato o una cartella rinominata, lasciale: torneranno a posto quando i file ci saranno di nuovo.';
+  const ex=document.createElement('p');ex.className='note';ex.style.overflowWrap='anywhere';ex.textContent='Per esempio: '+list.slice(0,3).map(p=>p.path).join(' · ');
+  const r=document.createElement('div');r.className='row';
+  const go=document.createElement('button');go.type='button';go.className='btn danger';go.textContent='Togli dall\'archivio';go.onclick=async()=>{go.disabled=true;await removeGone(list);box.hidden=true;toast(list.length+' foto tolte dall\'archivio')};
+  const no=document.createElement('button');no.type='button';no.className='btn';no.textContent='Lasciale';no.onclick=()=>box.hidden=true;
+  r.append(go,no);box.append(h,n,ex,r)}
+async function scan(quiet){
+  if(RUN)return;
+  const dirs=$('sdirs').value.split('\n').map(s=>s.trim()).filter(Boolean);if(!dirs.length){if(!quiet)toast('Scrivi almeno una cartella');return}
+  if(!quiet)try{localStorage.setItem('ft-dirs',$('sdirs').value)}catch(e){}
+  const opts={faces:$('sfaces').checked,album:$('salb').checked};
+  const say=t=>quiet?busy(t):(crumb(t),$('sprog').textContent=t);
+  RUN={stop:false,quiet};const errs=[];const bar=$('smeter').firstElementChild;
+  if(!quiet){$('sgo').hidden=true;$('sstop').hidden=false;$('smeter').hidden=false;$('serrs').hidden=true;$('serrs').replaceChildren();bar.style.width='0'}
+  const files=[],okDirs=[];
+  for(const d of dirs){const x=expand(d);if(!(await D.fs.exists(x).catch(()=>false))){errs.push(d+': cartella non trovata');continue}const n0=files.length;await walk(x,files,0);if(files.length>n0)okDirs.push(x)}
+  const groups=new Map();for(const f of files){if(VID.test(f)){groups.set(low(f),{vid:f});continue}const k=low(f.replace(/\.[^.\\/]+$/,'')),g=groups.get(k)||{};if(RAW.test(f))g.raw=f;else g.img=f;groups.set(k,g)}
+  /* photos of the archive inside the checked folders whose file is gone (a missing disk or empty folder is never counted) */
+  const seen=new Set(files.map(low)),rootL=low(ST.root).replace(/[\\/]+$/,'');
+  const under=p=>{const l=low(p);return !l.startsWith(rootL+SEP)&&okDirs.some(d=>l.startsWith(low(d).replace(/[\\/]+$/,'')+SEP))};
+  const missing=RUN.stop?[]:[...ST.photos.values()].filter(p=>!p.hidden&&p.path&&under(p.path)&&!seen.has(low(p.path)));
+  opts.moved=new Map();for(const p of missing){if(p.type==='video')opts.moved.set('v:'+p.size,p);else if(p.hx)opts.moved.set(p.hx,p)}
+  let items=[...groups.values()];
+  if(quiet){const known=new Set();for(const p of ST.photos.values()){if(p.path)known.add(low(p.path));if(p.raw)known.add(low(p.raw))}
+    items=items.filter(g=>{const k=low(g.img||g.raw||g.vid);return !known.has(k)&&!FAILED.has(k)});
+    if(!items.length&&!missing.length){RUN=null;return}
+    if(items.length>AUTO_MAX){RUN=null;$('toast').hidden=true;askNew(items.length);return}}
+  if(opts.faces&&items.length){say('Preparo l\'analisi intelligente (volti, animali, contenuto)…');try{const ml=await loadML();await ml.warm('faces');await ml.warm('animals');await ml.warm('clip')}catch(e){opts.faces=false;errs.push('Riconoscimento volti e animali non disponibile: '+errMsg(e))}}
+  const sm={f:samples('f'),a:samples('a')};let done=0,added=0,moved=0,faces=0,animals=0,skipped=0;const t0=Date.now();
+  for(const g of items){
+    if(RUN.stop)break;done++;if(!quiet)bar.style.width=(100*done/items.length)+'%';
+    const el=(Date.now()-t0)/1000,left=done>5?Math.round(el/done*(items.length-done)/60):0;
+    say((quiet?'Foto nuove nelle tue cartelle: ':'')+done+' di '+items.length+' · '+added+' nuove'+(moved?' · '+moved+' spostate':'')+' · '+faces+' volti'+(quiet?'':' · '+animals+' animali')+(left?' · circa '+left+' min':''));
+    try{const r=await indexFile(g,opts,sm,errs);if(r==='skip')skipped++;else{if(r.added)added++;if(r.moved)moved++;faces+=r.faces;animals+=r.animals}}
+    catch(e){FAILED.add(low(g.img||g.raw||g.vid));const m=String(errMsg(e));errs.push(baseName(g.img||g.raw||g.vid)+': '+(m.startsWith('EFBIG')?'file troppo grande da leggere':/could not be decoded|anteprima RAW/i.test(m)?'file danneggiato o incompleto, non si apre (anche il visualizzatore di Windows probabilmente non lo apre)':m))}
+    if(done%3000===0)await compact();
+  }
+  const stopped=RUN.stop;
+  /* what is still missing after matching the moved ones */
+  let gone=[],asked=false;
+  if(!stopped){gone=missing.filter(p=>ST.photos.get(p.id)===p);
+    if(gone.length){const tot=[...ST.photos.values()].filter(p=>!p.hidden&&p.path&&under(p.path)).length;
+      if(gone.length<=50||gone.length<=tot*.05)await removeGone(gone);else{askGone(gone);asked=true}}}
+  if(items.length>200||!quiet)await compact();else await flush();
+  RUN=null;if(added||moved){BOARDS.dups.groups=null;BOARDS.bursts.groups=null}
+  const parts=[];if(added)parts.push(added+' foto nuove');if(moved)parts.push(moved+' spostate o rinominate (nomi e volti conservati)');if(gone.length&&!asked)parts.push(gone.length+' tolte perché cancellate');if(asked)parts.push(gone.length+' non trovate: decidi tu');
+  if(quiet){if(parts.length)toast('Controllo automatico: '+parts.join(', '));else $('toast').hidden=true}
+  else{if(!stopped)bar.style.width='100%';$('sgo').hidden=false;$('sstop').hidden=true;
+    $('sprog').textContent=(stopped?'Interrotta. ':'Finito. ')+(parts.length?parts.join(', '):'nessuna novità')+(faces||animals?' · '+faces+' volti, '+animals+' animali':'')+(skipped?' · '+skipped+' già in archivio':'')+'.';
+    if(errs.np)$('sprog').textContent+=' '+errs.np+' video senza anteprima (formato vecchio come AVI e 3GP, oppure file molto grande): sono in archivio e si aprono con il lettore del PC.';
+    if(errs.length){$('serrs').hidden=false;errs.slice(0,300).forEach(t=>{const li=document.createElement('li');li.textContent=t;$('serrs').append(li)})}}
+  render();
+}
+/* ================= per-person folders (originals are moved) ================= */
+const BP=()=>ST.meta.byPerson||{};
+const bpDir=()=>BP().dir||join(ST.root,'Persone');
+const safeName=n=>(n||'').replace(/[<>:"\/\\|?*\x00-\x1f]/g,' ').replace(/[. ]+$/,'').replace(/\s+/g,' ').trim()||'Senza nome';
+function pathIdx(){return memo('pidx',()=>{const m=new Map();for(const p of ST.photos.values()){if(p.path)m.set(low(p.path),p);if(p.raw)m.set(low(p.raw),p)}return m})}
+/* who the photo "belongs" to: a name you gave first, then the biggest face */
+function mainPerson(p){let best=null,bs=-1;for(const K of ['f','a'])for(const x of p[K]||[]){if(!x.p||x.p==='_x'||!ST.people.some(q=>q.id===x.p))continue;if(K==='f'&&!valid(x,'f'))continue;
+    const sc=(x.m?10:0)+(x.b?x.b[2]*x.b[3]:0)+(K==='f'?1:0);if(sc>bs){bs=sc;best=x.p}}return best}
+function bpSub(p){const m=BP().split||'y';if(m==='n')return '';if(!p.taken)return 'Senza data';const d=new Date(p.taken),y=String(d.getFullYear());
+  return m==='ym'?join(y,String(d.getMonth()+1).padStart(2,'0')+' '+MONTHS[d.getMonth()]):y}
+function bpTarget(p,pid){const b=join(bpDir(),safeName(personName(pid))),s=bpSub(p);return s?join(b,s):b}
+function folderPerson(p){const base=low(bpDir()).replace(/[\\/]+$/,'')+SEP,l=low(p.path);if(!l.startsWith(base))return null;const seg=p.path.slice(base.length).split(/[\\/]/)[0];return low(seg)}
+async function mvFile(src,dir){await mk(dir);let dest=join(dir,baseName(src)),k=1;while(await D.fs.exists(dest))dest=join(dir,baseName(src).replace(/(\.[^.]+)?$/,m=>'-'+(k++)+m));
+  try{await D.fs.rename(src,dest)}catch(e){if(!String(errMsg(e)).startsWith('EXDEV'))throw e;await D.fs.copyFile(src,dest);if((await D.fs.stat(dest)).size!==(await D.fs.stat(src)).size)throw new Error('copia incompleta');await D.shell.trashItem(src)}
+  return dest}
+let BPRUN=false,BPT=0;
+const BP_AUTO=100;
+function organizeSoon(){if(!BP().on)return;clearTimeout(BPT);BPT=setTimeout(()=>organize(true),45000)}
+function organizePlan(){const out=[];for(const p of ST.photos.values()){if(p.hidden||!p.path||p.keep)continue;const pid=mainPerson(p);if(!pid)continue;
+    const cur=folderPerson(p);let who=pid;if(cur!==null){const here=ST.people.find(q=>low(safeName(q.name))===cur);if(here&&[...(p.f||[]),...(p.a||[])].some(x=>x.p===here.id))who=here.id}
+    const dir=bpTarget(p,who);if(low(dirName(p.path))===low(dir))continue;out.push({p,pid:who,dir})}return out}
+async function organize(quiet){
+  if(BPRUN||!BP().on||RUN)return;BPRUN=true;let plan=organizePlan();if(!plan.length){BPRUN=false;return}
+  if(quiet&&plan.length>BP_AUTO){BPRUN=false;$('bpprog').textContent=plan.length+' foto da riordinare nelle cartelle: sono tante, premi «Aggiorna adesso» quando non usi il PC.';return}
+  const say=t=>{quiet?busy(t):(crumb(t),$('bpprog').textContent=t)};let ok=0,last=performance.now();const errs=[],log=[];
+  try{for(const [i,{p,dir}] of plan.entries()){if(!BP().on)break;
+      if(performance.now()-last>300||i%10===0){say('Ordino le foto per persona… '+(i+1)+' di '+plan.length);await frame();last=performance.now()}
+      if(i&&i%200===0)await new Promise(r=>setTimeout(r,400))
+      try{if(!(await D.fs.exists(p.path))){continue}
+        const from=p.path,to=await mvFile(from,dir);const u={path:to};log.push([from,to]);
+        if(p.raw&&await D.fs.exists(p.raw)){const r=await mvFile(p.raw,dir);log.push([p.raw,r]);u.raw=r;const x=xmpPath(p.raw);if(await D.fs.exists(x).catch(()=>false)){log.push([x,await mvFile(x,dir)])}}
+        else if(RAW.test(from)){const x=xmpPath(from);if(await D.fs.exists(x).catch(()=>false))log.push([x,await mvFile(x,dir)])}
+        upd(p,u);ok++}catch(e){errs.push(baseName(p.path)+': '+errMsg(e))}
+      if(log.length>=20){await flush();await D.fs.appendFile(arch('spostamenti.txt'),log.map(r=>new Date().toISOString()+'\t'+r[0]+'\t'+r[1]).join('\r\n')+'\r\n','utf8');log.length=0}}
+    if(log.length)await D.fs.appendFile(arch('spostamenti.txt'),log.map(r=>new Date().toISOString()+'\t'+r[0]+'\t'+r[1]).join('\r\n')+'\r\n','utf8');
+    await flush();
+  }finally{BPRUN=false}
+  const msg=ok?ok+' foto spostate nelle cartelle delle persone':'';if(quiet){if(ok||errs.length)toast((msg||'Nessuna foto spostata')+(errs.length?' · non riuscite: '+errs.length:''));else $('toast').hidden=true}
+  else $('bpprog').textContent=(msg||'Niente da spostare')+(errs.length?' · non riuscite: '+errs.slice(0,3).join(' · '):'')+'.';
+  renderBP();render();
+}
+async function repairMoves(){
+  const txt=await D.fs.readFile(arch('spostamenti.txt'),'utf8').catch(()=>'');if(!txt.trim()&&ST.meta.fixMoves===1)return 0;
+  const mv=new Map(),dirs=[];for(const l of txt.split(/\r?\n/)){const r=l.split('\t');if(r.length<3)continue;if(/\.[a-z0-9]{2,5}$/i.test(r[1]))mv.set(low(r[1]),r[2]);else dirs.push([r[1],r[2]])}
+  const fin=x=>{let k=0,l=low(x);while(mv.has(l)&&k++<20){x=mv.get(l);l=low(x)}for(const [a,b] of dirs){const pa=low(a)+SEP;if(low(x).startsWith(pa))x=b+x.slice(a.length)}return x};
+  /* also files moved into a year folder whose line never reached the log */
+  const guess=async p=>{const t=p.taken?new Date(p.taken):null;if(!t||folderPerson(p)===null)return null;const y=String(t.getFullYear()),b=baseName(p.path),d=dirName(p.path);
+    for(const c of [join(d,y,b),join(d,y,String(t.getMonth()+1).padStart(2,'0')+' '+MONTHS[t.getMonth()],b)])if(await D.fs.exists(c).catch(()=>false))return c;return null};
+  const full=ST.meta.fixMoves!==1;
+  let n=0,i=0;for(const p of ST.photos.values()){if(!p.path)continue;let np=fin(p.path);if(low(np)===low(p.path)&&!(full&&folderPerson(p)!==null))continue;
+    if(++i%20===0){busy('Ritrovo le foto spostate prima dell\'interruzione… '+n);await frame()}
+    if(await D.fs.exists(p.path).catch(()=>true))continue;
+    if(low(np)===low(p.path)||!(await D.fs.exists(np).catch(()=>false))){np=await guess(p);if(!np)continue}
+    const u={path:np};if(p.raw){const nr=fin(p.raw);if(low(nr)!==low(p.raw)&&await D.fs.exists(nr).catch(()=>false))u.raw=nr}upd(p,u);n++}
+  if(n)await flush();if(full){ST.meta.fixMoves=1;await saveMeta()}return n}
+/* put every moved file back where it was, newest first */
+async function undoOrganize(){
+  const txt=await D.fs.readFile(arch('spostamenti.txt'),'utf8').catch(()=>'');const rows=txt.split(/\r?\n/).filter(Boolean).map(l=>l.split('\t')).filter(r=>r.length>=3).reverse();
+  ST.meta.byPerson={...BP(),on:false};await saveMeta();BPRUN=true;let ok=0;const errs=[];
+  try{for(const [i,[,from,to]] of rows.entries()){if(i%25===0){$('bpprog').textContent='Rimetto a posto '+(i+1)+' di '+rows.length+'…';await frame()}
+      try{if(!(await D.fs.exists(to))||await D.fs.exists(from))continue;
+        if((await D.fs.stat(to)).isDirectory){await D.fs.rename(to,from);const pre=low(to)+SEP;for(const p of ST.photos.values()){const u={};if(low(p.path||'').startsWith(pre))u.path=from+p.path.slice(to.length);if(low(p.raw||'').startsWith(pre))u.raw=from+p.raw.slice(to.length);if(Object.keys(u).length)upd(p,u)}ok++;continue}
+        await mk(dirName(from));await D.fs.rename(to,from).catch(async e=>{if(!String(errMsg(e)).startsWith('EXDEV'))throw e;await D.fs.copyFile(to,from);await D.shell.trashItem(to)});ok++;
+        const p=pathIdx().get(low(to));if(p){if(low(p.path)===low(to))upd(p,{path:from});else if(p.raw&&low(p.raw)===low(to))upd(p,{raw:from})}}catch(e){errs.push(baseName(to)+': '+errMsg(e))}}
+    await D.fs.writeFile(arch('spostamenti.txt'),'','utf8');await flush();
+  }finally{BPRUN=false}
+  $('bpprog').textContent='Rimessi a posto '+ok+' file. Le cartelle per persona sono spente.'+(errs.length?' Non riusciti: '+errs.slice(0,3).join(' · '):'');renderBP();render()}
+/* renaming a person renames their folder */
+async function renamePersonDir(oldName,newName){if(!BP().on)return;const a=join(bpDir(),safeName(oldName)),b=join(bpDir(),safeName(newName));
+  if(low(a)===low(b)||!(await D.fs.exists(a).catch(()=>false))||await D.fs.exists(b).catch(()=>false)){organizeSoon();return}
+  try{await D.fs.rename(a,b);const pre=low(a)+SEP;for(const p of ST.photos.values()){const u={};if(low(p.path||'').startsWith(pre))u.path=b+p.path.slice(a.length);if(low(p.raw||'').startsWith(pre))u.raw=b+p.raw.slice(a.length);if(Object.keys(u).length)upd(p,u)}
+    await D.fs.appendFile(arch('spostamenti.txt'),new Date().toISOString()+'\t'+a+'\t'+b+'\r\n','utf8');await flush()}catch(e){toast('Cartella non rinominata: '+errMsg(e))}}
+function renderBP(){if(!ST.root)return;const on=!!BP().on;$('bplbl').textContent=on?'attive':'spente';if(!$('bpdir').value||!on)$('bpdir').value=bpDir();$('bpex').textContent=join(bpDir(),'Rita');const sp=$('bpsplit');sp.value=BP().split||'y';
+  sp.onchange=async()=>{ST.meta.byPerson={...BP(),split:sp.value};await saveMeta();if(BP().on){const n=organizePlan().length;$('bpprog').textContent=n?'Riordino '+n+' foto nelle nuove sottocartelle…':'Niente da riordinare.';if(n)organize(false)}};
+  const a=$('bpact');a.replaceChildren();const mkB=(t,fn,cls)=>{const b=document.createElement('button');b.type='button';b.className='btn '+(cls||'');b.textContent=t;b.onclick=fn;return b};
+  if(!on){const go=mkB('Attiva e sposta le foto',async()=>{const plan=organizePlan(),dir=$('bpdir').value.trim()||join(ST.root,'Persone');
+      if(!go.dataset.ok){go.dataset.ok=1;const n=new Set(plan.map(x=>x.pid)).size;go.textContent='Confermi? Sposto '+plan.length+' foto in '+n+' cartelle dentro '+dir;go.className='btn danger';return}
+      go.disabled=true;ST.meta.byPerson={...BP(),on:true,dir:expand(dir)};await saveMeta();await organize(false)},'primary');a.append(go)}
+  else a.append(mkB('Aggiorna adesso',()=>organize(false)),mkB('Spegni (le foto restano dove sono)',async()=>{ST.meta.byPerson={...BP(),on:false};await saveMeta();renderBP()}));
+  D.fs.readFile(arch('spostamenti.txt'),'utf8').then(t=>{if(t.trim()){const u=mkB('Rimetti tutto com\'era',()=>{if(u.dataset.ok){u.disabled=true;undoOrganize()}else{u.dataset.ok=1;u.textContent='Confermi? Riporto ogni file nella cartella di prima e spengo le cartelle per persona'}},'danger');a.append(u)}}).catch(()=>{})}
+/* automatic check: shortly after opening and every 12 minutes while the app is open */
+let AUTO=0;const FAILED=new Set(),AUTO_MAX=40;
+/* many files not yet in the archive: ask, never start a long job on its own */
+function askNew(n){if(V.newSeen&&n<=V.newSeen+AUTO_MAX)return;let box=$('newbox');if(!box){box=document.createElement('section');box.className='card';box.id='newbox';$('migr').after(box)}
+  box.hidden=false;box.replaceChildren();const h=document.createElement('h3');h.textContent=n.toLocaleString('it-IT')+' foto non sono ancora nell\'archivio';
+  const p=document.createElement('p');p.className='note';p.textContent='Sono nelle cartelle che controlli ma non sono mai state analizzate (per esempio una scansione interrotta). Sono troppe per farle in sottofondo: avvia tu la scansione quando ti va, per esempio la sera. Il controllo automatico continua a occuparsi solo delle poche foto nuove.';
+  const r=document.createElement('div');r.className='row';const b1=document.createElement('button');b1.type='button';b1.className='btn primary';b1.textContent='Apri la scansione';
+  b1.onclick=()=>{box.hidden=true;$('scan').hidden=false;window.scrollTo(0,0)};const b2=document.createElement('button');b2.type='button';b2.className='btn';b2.textContent='Non ora';b2.onclick=()=>{V.newSeen=n;box.hidden=true};
+  r.append(b1,b2);box.append(h,p,r)}
+function autoCheck(){if(RUN||!ST.root)return;let saved='';try{saved=localStorage.getItem('ft-dirs')||''}catch(e){}const after=()=>organize(true).catch(()=>{});if(!saved.trim()){after();return}scan(true).then(after).catch(e=>{RUN=null;toast('Controllo automatico non riuscito: '+errMsg(e))})}
+/* ================= camera card: noticed when plugged in, copied and indexed ================= */
+const CAM={seen:new Map(),busy:false,imp:false};
+async function camDrives(){const out=[];
+  if(SEP==='\\'){for(const L of 'DEFGHIJKLMNOPQRSTUVWXYZ'){const d=L+':\\DCIM';if(await D.fs.exists(d).catch(()=>false))out.push(d)}}
+  else for(const base of ['/Volumes','/media/'+baseName(HOME),'/run/media/'+baseName(HOME)]){let e=[];try{e=await D.fs.readdir(base)}catch(x){continue}
+    for(const v of e){const d=join(base,v.name,'DCIM');if(await D.fs.exists(d).catch(()=>false))out.push(d)}}
+  return out}
+async function camFiles(dir,out,depth){if(depth>4)return out;let e=[];try{e=await D.fs.readdir(dir)}catch(x){return out}
+  for(const x of e){const p=join(dir,x.name);if(x.isDirectory)await camFiles(p,out,depth+1);else if(x.isFile&&(IMG.test(x.name)||RAW.test(x.name)||VID.test(x.name)))out.push(p)}return out}
+async function camDest(){const c=ST.meta.cam||{};if(c.dest)return c.dest;for(const d of ['E:\\Foto_Nikon']){if(SEP==='\\'&&await D.fs.exists(d).catch(()=>false))return d}return join(HOME,'Pictures','Fotocamera')}
+async function camNew(dcim){const have=new Set();for(const p of ST.photos.values())for(const f of [p.path,p.raw])if(f)have.add(low(baseName(f))+'|'+(f===p.path?p.size:''));
+  const list=[];for(const f of await camFiles(dcim,[],0)){let st;try{st=await D.fs.stat(f)}catch(x){continue}
+    if(have.has(low(baseName(f))+'|'+st.size))continue;list.push({f,size:st.size,t:st.mtimeMs})}
+  /* a RAW whose JPG is already in the archive came in with it */
+  const jpg=new Set([...ST.photos.values()].filter(p=>p.raw).map(p=>low(baseName(p.raw))));return list.filter(x=>!jpg.has(low(baseName(x.f))))}
+async function camCheck(){if(CAM.busy||RUN||BPRUN||!ST.root||!D)return;CAM.busy=true;
+  try{const ds=await camDrives();for(const k of [...CAM.seen.keys()])if(!ds.includes(k))CAM.seen.delete(k);
+    if(!ds.length){const b=$('cambox');if(b)b.hidden=true;return}
+    for(const d of ds){if(CAM.seen.has(d))continue;const list=await camNew(d);CAM.seen.set(d,list.length);if(list.length){camCard(d,list);break}}}
+  catch(e){}finally{CAM.busy=false}}
+async function camCard(dcim,list){let box=$('cambox');if(!box){box=document.createElement('section');box.className='card';box.id='cambox';$('migr').after(box)}
+  box.hidden=false;box.replaceChildren();const nv=list.filter(x=>VID.test(x.f)).length,nr=list.filter(x=>RAW.test(x.f)).length;
+  const h=document.createElement('h3');h.textContent='Scheda della fotocamera collegata: '+(list.length-nv)+' foto nuove'+(nv?' e '+nv+' video':'');
+  const p=document.createElement('p');p.className='note';p.textContent='Su '+dcim.replace(/[\\/]DCIM$/,'')+(nr?' (di cui '+nr+' RAW)':'')+'. Le copio sul PC divise per giorno di scatto, poi le analizzo (volti, animali, contenuto) e, se le cartelle per persona sono attive, le sistemo lì. Sulla scheda non cancello niente: quando hai controllato, la puoi formattare dalla fotocamera.';
+  const r=document.createElement('div');r.className='row';const inp=document.createElement('input');inp.type='text';inp.value=await camDest();inp.setAttribute('aria-label','Cartella dove copiare le foto');inp.style.flex='1 1 260px';
+  const ex=document.createElement('p');ex.className='note';const upEx=()=>{ex.textContent='Per esempio: '+join(inp.value.trim()||'…',String(new Date().getFullYear()),new Date().toISOString().slice(0,10))};upEx();inp.oninput=upEx;
+  const r2=document.createElement('div');r2.className='row';const go=document.createElement('button');go.type='button';go.className='btn primary';go.textContent='Importa';
+  go.onclick=async()=>{const d=expand(inp.value.trim());if(!d){toast('Scrivi la cartella');return}ST.meta.cam={...(ST.meta.cam||{}),dest:d};await saveMeta();box.hidden=true;await camImport(list,d)};
+  const no=document.createElement('button');no.type='button';no.className='btn';no.textContent='Non ora';no.onclick=()=>box.hidden=true;
+  r.append(inp);r2.append(go,no);box.append(h,p,r,ex,r2);box.scrollIntoView?.({block:'nearest'})}
+async function camImport(list,dest){if(RUN){toast('Aspetta che finisca il lavoro in corso');return}
+  RUN={stop:false,quiet:true};CAM.imp=true;const errs=[],copied=[];let k=0;
+  try{for(const x of list){if(RUN.stop)break;k++;busy('Copio dalla scheda '+k+' di '+list.length);
+      const d=new Date(x.t),dir=join(dest,String(d.getFullYear()),d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'));
+      try{await mk(dir);let to=join(dir,baseName(x.f)),n=1;
+        while(await D.fs.exists(to)){if((await D.fs.stat(to)).size===x.size)break;to=join(dir,baseName(x.f).replace(/(\.[^.]+)?$/,m=>'-'+(n++)+m))}
+        if(!(await D.fs.exists(to))){await D.fs.copyFile(x.f,to);if((await D.fs.stat(to)).size!==x.size)throw new Error('copia incompleta')}copied.push(to)}
+      catch(e){errs.push(baseName(x.f)+': '+errMsg(e))}
+      if(k%10===0)await frame()}
+    const groups=new Map();for(const f of copied){if(VID.test(f)){groups.set(low(f),{vid:f});continue}const key=low(f.replace(/\.[^.\\/]+$/,'')),g=groups.get(key)||{};if(RAW.test(f))g.raw=f;else g.img=f;groups.set(key,g)}
+    const opts={faces:$('sfaces').checked,album:$('salb').checked};
+    if(opts.faces)try{const ml=await loadML();await ml.warm('faces');await ml.warm('animals');await ml.warm('clip')}catch(e){opts.faces=false}
+    const sm={f:samples('f'),a:samples('a')};let i=0,faces=0;
+    for(const g of groups.values()){if(RUN.stop)break;i++;busy('Analizzo le foto importate '+i+' di '+groups.size+' · '+faces+' volti');
+      try{const r=await indexFile(g,opts,sm,errs);if(r&&r!=='skip')faces+=r.faces||0}catch(e){errs.push(baseName(g.img||g.raw||g.vid)+': '+errMsg(e))}}
+    await flush();
+  }finally{RUN=null;CAM.imp=false}
+  /* keep the folder under the automatic check */
+  try{const ds=$('sdirs').value.split('\n').map(s=>s.trim()).filter(Boolean);if(!ds.some(x=>low(dest).startsWith(low(expand(x)).replace(/[\\/]+$/,'')))){$('sdirs').value=[...ds,dest].join('\n');localStorage.setItem('ft-dirs',$('sdirs').value)}}catch(e){}
+  BOARDS.dups.groups=null;BOARDS.bursts.groups=null;render();
+  toast(copied.length+' file copiati dalla scheda in '+dest+(errs.length?' · problemi: '+errs.length+' ('+errs.slice(0,2).join(' · ')+')':''));
+  organizeSoon()}
+async function importFiles(files){
+  files=[...files];if(!files.length)return;
+  const ym=new Date().toISOString().slice(0,7),dir=join(ST.root,'Importate',ym);await mk(dir);
+  const sm={f:samples('f'),a:samples('a')},opts={faces:true,album:false},errs=[];let ok=0;
+  for(const [i,f] of files.entries()){
+    $('sprog').textContent='Importo '+(i+1)+' di '+files.length+'…';
+    try{let dest=join(dir,f.name),k=1;while(await D.fs.exists(dest))dest=join(dir,f.name.replace(/(\.[^.]+)$/,'-'+(k++)+'$1'));
+      await D.fs.writeFile(dest,new Uint8Array(await f.arrayBuffer()));
+      await indexFile(VID.test(dest)?{vid:dest}:RAW.test(dest)?{raw:dest}:{img:dest},opts,sm,errs);ok++}catch(e){errs.push(f.name+': '+errMsg(e))}
+  }
+  await flush();$('sprog').textContent=ok+' foto importate in '+dir+(errs.length?' · errori: '+errs.join(', '):'');render();
+}
+
+/* ================= duplicates ================= */
+function popc(x){x-=(x>>>1)&0x55555555;x=(x&0x33333333)+((x>>>2)&0x33333333);return (((x+(x>>>4))&0x0F0F0F0F)*0x01010101)>>>24}
+function hamm(a,b){return popc(parseInt(a.slice(0,8),16)^parseInt(b.slice(0,8),16))+popc(parseInt(a.slice(8),16)^parseInt(b.slice(8),16))}
+function keepScore(p){return (p.raw||RAW.test(p.path)?1e15:0)+(p.w*p.h||0)*100+(p.size||0)/1000-(/download|copia|copy|whatsapp|temp|cestino|backup/i.test(p.path)?1e14:0)-p.path.length}
+const GRAY=new Map();
+async function gray(p){if(GRAY.has(p.id))return GRAY.get(p.id);let g=null;
+  try{const u=await thumbURL(p);if(u){const im=new Image();im.src=u;await im.decode();const c=document.createElement('canvas');c.width=c.height=64;
+    const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0,64,64);const d=x.getImageData(0,0,64,64).data;g=new Uint8Array(4096);
+    for(let i=0;i<4096;i++)g[i]=d[i*4]*.299+d[i*4+1]*.587+d[i*4+2]*.114}}catch(e){}
+  GRAY.set(p.id,g);return g}
+async function sameImage(P,Q){
+  const a=await gray(P),b=await gray(Q);if(!a||!b)return false;
+  const h=new Uint32Array(256);let sum=0;for(let i=0;i<4096;i++){const d=Math.abs(a[i]-b[i]);h[d]++;sum+=d}
+  if(sum/4096>5)return false;let acc=0,p99=0;for(let v=0;v<256;v++){acc+=h[v];if(acc>=4096*.995){p99=v;break}}
+  return p99<=22;
+}
+async function findDups(){
+  const prog=$('bprog');const list=[...ST.photos.values()].filter(p=>!p.hidden);
+  const miss=list.filter(p=>!p.ph);
+  for(const [i,p] of miss.entries()){if(prog)prog.textContent='Calcolo le impronte '+(i+1)+' di '+miss.length+'…';
+    try{const u=await thumbURL(p);if(!u)continue;const im=new Image();im.src=u;await im.decode();upd(p,{ph:dhash(im)})}catch(e){}}
+  if(prog)prog.textContent='Confronto '+list.length+' foto…';await tick();
+  const nd=new Set(ST.meta.notDup||[]),out=[];
+  const byH=new Map();list.forEach(p=>{const k=p.hx||('id:'+p.id);if(!byH.has(k))byH.set(k,[]);byH.get(k).push(p)});
+  const reps=[];
+  for(const arr of byH.values()){arr.sort((a,b)=>keepScore(b)-keepScore(a));reps.push(arr[0]);
+    if(arr.length>1){const key=arr.map(p=>p.id).sort().join('|');if(!nd.has(key))out.push({key,items:arr,exact:true})}}
+  const par=reps.map((_,i)=>i),find=i=>{while(par[i]!==i){par[i]=par[par[i]];i=par[i]}return i},uni=(a,b)=>{a=find(a);b=find(b);if(a!==b)par[b]=a};
+  const bits=reps.map(p=>p.ph?[...p.ph].map(c=>parseInt(c,16).toString(2).padStart(4,'0')).join(''):null);
+  const cuts=[[0,11],[11,22],[22,33],[33,44],[44,54],[54,64]];
+  const cand=new Set();
+  for(const [a,b] of cuts){const bk=new Map();bits.forEach((s,i)=>{if(!s)return;const k=s.slice(a,b);const arr=bk.get(k);if(arr){if(arr.length<250)arr.push(i)}else bk.set(k,[i])});
+    for(const arr of bk.values()){if(arr.length<2)continue;for(let x=0;x<arr.length;x++)for(let y=x+1;y<arr.length;y++){const P=reps[arr[x]],Q=reps[arr[y]];
+      if(!P.w||!Q.w||Math.abs(P.w/P.h-Q.w/Q.h)>.03)continue;if(hamm(P.ph,Q.ph)<=5)cand.add(Math.min(arr[x],arr[y])+','+Math.max(arr[x],arr[y]))}}await tick()}
+  let k=0;for(const c of cand){k++;if(k%20===0){if(prog)prog.textContent='Controllo in dettaglio '+k+' di '+cand.size+' coppie…';await tick()}
+    const [x,y]=c.split(',').map(Number);if(find(x)===find(y))continue;if(await sameImage(reps[x],reps[y]))uni(x,y)}
+  GRAY.clear();
+  const g=new Map();reps.forEach((p,i)=>{const r=find(i);if(!g.has(r))g.set(r,[]);g.get(r).push(p)});
+  for(const arr of g.values()){if(arr.length<2)continue;const key=arr.map(p=>p.id).sort().join('|');if(nd.has(key))continue;
+    arr.sort((a,b)=>keepScore(b)-keepScore(a));out.push({key,items:arr,exact:false})}
+  out.sort((a,b)=>(b.exact-a.exact)||(b.items.length-a.items.length));
+  BOARDS.dups.groups=out;BOARDS.dups.show=30;if(prog)prog.textContent='';render();
+}
+async function moveTo(p,folder){
+  const dir=join(ST.root,folder);await mk(dir);
+  const mv=async src=>{let dest=join(dir,baseName(src)),k=1;while(await D.fs.exists(dest))dest=join(dir,baseName(src).replace(/(\.[^.]+)$/,'-'+(k++)+'$1'));
+    try{await D.fs.rename(src,dest)}catch(e){if(!String(errMsg(e)).startsWith('EXDEV'))throw e;await D.fs.copyFile(src,dest);await D.shell.trashItem(src)}return dest};
+  const to=await mv(p.path);if(p.raw&&await D.fs.exists(p.raw))await mv(p.raw);
+  upd(p,{hidden:true,movedTo:to});
+}
+async function trashOne(p){await D.shell.trashItem(p.path);if(p.raw&&await D.fs.exists(p.raw))await D.shell.trashItem(p.raw);upd(p,{hidden:true,trashed:true})}
+/* ---------- generic board of groups (duplicates, bursts) ---------- */
+const BOARDS={
+  dups:{title:'Doppioni',folder:'_doppioni',groups:null,sel:new Set(),show:30,
+    note:'Copie identiche: stesso contenuto, anche con nome o cartella diversi. Stessa foto, altra versione: la stessa immagine ridimensionata o salvata di nuovo (per esempio la copia piccola mandata su WhatsApp). In ogni gruppo la prima è la copia consigliata da tenere.',
+    find:()=>findDups(),selAll:'Seleziona tutti i doppioni',selMore:'+ anche altre versioni',keepLbl:'Da tenere (consigliata)',otherLbl:'Doppione',
+    tag:g=>g.exact?'Copie identiche':'Stessa foto, altra versione',cls:g=>g.exact?'exact':'near',
+    summary:gs=>{const ex=gs.filter(g=>g.exact);return gs.length?ex.length+' gruppi di copie identiche ('+ex.reduce((s,g)=>s+g.items.length-1,0)+' file in più) · '+(gs.length-ex.length)+' gruppi di stessa foto in altra versione.':'Nessun doppione trovato.'}},
+  bursts:{title:'Raffiche',folder:'_scarti',groups:null,sel:new Set(),show:30,
+    note:'Scatti fatti a raffica (stessa cartella, entro 2 secondi, inquadratura simile). In ogni raffica la prima è la più nitida, con i volti più chiari: è quella consigliata. Le altre puoi spostarle in _scarti o nel Cestino.',
+    find:()=>findBursts(),selAll:'Seleziona tutte tranne la migliore',selMore:null,keepLbl:'Migliore (consigliata)',otherLbl:'Scarto',
+    tag:g=>'Raffica di '+g.items.length,cls:()=>'near',
+    summary:gs=>gs.length?gs.length+' raffiche · '+gs.reduce((s,g)=>s+g.items.length-1,0)+' scatti oltre al migliore.':'Nessuna raffica trovata (servono foto della fotocamera già analizzate).'}};
+async function findBursts(){
+  const B=BOARDS.bursts,vis=visible().filter(p=>p.type!=='video'&&p.taken&&p.cam&&p.cam.model).sort((a,b)=>a.taken-b.taken),out=[];let cur=[];
+  const close=(a,b)=>dirName(a.path)===dirName(b.path)&&b.taken-a.taken<=2000&&(!a.ph||!b.ph||hamm(a.ph,b.ph)<=20);
+  for(const p of vis){const last=cur[cur.length-1];if(last&&close(last,p))cur.push(p);else{if(cur.length>=3)out.push(cur);cur=[p]}}if(cur.length>=3)out.push(cur);
+  const score=p=>(p.sh||0)*(1+.1*Math.min(5,(p.f||[]).length))+(p.r||0)*1e6+(p.fav?5e5:0);
+  const nd=new Set(ST.meta.notDup||[]);B.groups=out.filter(items=>!nd.has('b:'+items[0].id)).map(items=>({key:'b:'+items[0].id,items:[...items].sort((a,b)=>score(b)-score(a))})).sort((a,b)=>b.items.length-a.items.length);B.show=30;render();
+}
+async function actOnBoard(B,mode){
+  const sel=B.sel;let kept=0;
+  for(const g of B.groups||[]){if(g.items.every(p=>sel.has(p.id))){sel.delete(g.items[0].id);kept++}}
+  const ps=[...sel].map(id=>ST.photos.get(id)).filter(p=>p&&!p.hidden);if(!ps.length){toast('Nessuna foto selezionata');return}
+  const prog=$('bprog');let ok=0;const errs=[];
+  for(const [i,p] of ps.entries()){if(prog)prog.textContent=(mode==='trash'?'Sposto nel Cestino ':'Sposto ')+(i+1)+' di '+ps.length+'…';
+    try{mode==='trash'?await trashOne(p):await moveTo(p,B.folder);ok++;sel.delete(p.id)}catch(e){errs.push(baseName(p.path)+': '+errMsg(e))}}
+  await flush();
+  toast(ok+' file '+(mode==='trash'?'spostati nel Cestino':'spostati in '+B.folder)+(kept?' · in '+kept+' gruppi ho tenuto quella consigliata':'')+(errs.length?' · non riusciti: '+errs.length:''));
+  B.groups=B.groups.map(g=>({...g,items:g.items.filter(p=>!p.hidden)})).filter(g=>g.items.length>1);render();
+  if(errs.length){const pr=$('bprog');if(pr)pr.textContent='Non riusciti: '+errs.slice(0,5).join(' · ')+(mode==='trash'?' (su alcuni dischi il Cestino non c\'è: usa lo spostamento in cartella)':'')}
+}
+function boardCount(B){const ps=[...B.sel].map(id=>ST.photos.get(id)).filter(Boolean);return ps.length+' selezionate · '+fmtBytes(ps.reduce((s,p)=>s+(p.size||0),0))}
+function renderBoard(el,B){
+  el.replaceChildren();
+  const top=document.createElement('div');top.className='card';
+  const h=document.createElement('h3');h.textContent=B.title;const n=document.createElement('p');n.className='note';n.textContent=B.note;
+  const row=document.createElement('div');row.className='row';
+  const go=document.createElement('button');go.className=B.groups?'btn':'btn primary';go.type='button';go.textContent=B.groups?'Cerca di nuovo':'Cerca';
+  go.onclick=()=>{go.disabled=true;B.sel=new Set();B.find()};
+  const pr=document.createElement('span');pr.className='progress';pr.id='bprog';row.append(go,pr);top.append(h,n,row);
+  if(B.groups){const sm=document.createElement('p');sm.className='note';sm.textContent=B.summary(B.groups);top.append(sm)}
+  el.append(top);
+  if(!B.groups||!B.groups.length)return;
+  const bar=document.createElement('div');bar.className='bulk';bar.style.cssText='position:sticky;top:68px;z-index:4';
+  const cnt=document.createElement('b');cnt.id='bcount';cnt.textContent=boardCount(B);
+  const mk_=(t,fn,cls)=>{const b=document.createElement('button');b.className='btn '+(cls||'');b.type='button';b.textContent=t;b.onclick=fn;return b};
+  const selAll=near=>{if(B===BOARDS.dups&&!near&&!B.groups.some(g=>g.exact)){toast('Non ci sono copie identiche da selezionare');return}
+    B.sel=new Set();for(const g of B.groups){if(B===BOARDS.dups&&!g.exact&&!near)continue;g.items.slice(1).forEach(p=>B.sel.add(p.id))}render()};
+  const cf=document.createElement('span');cf.hidden=true;
+  const ask=mode=>{if(!B.sel.size){toast('Nessuna foto selezionata');return}cf.hidden=false;cf.replaceChildren();
+    const t=document.createElement('span');t.textContent=mode==='trash'?'Sposto '+B.sel.size+' file nel Cestino di Windows (recuperabili da lì). Confermi? ':'Sposto '+B.sel.size+' file in '+join(ST.root,B.folder)+'. Confermi? ';
+    cf.append(t,mk_('Sì',()=>{cf.hidden=true;actOnBoard(B,mode)},mode==='trash'?'danger':'primary'),mk_('Annulla',()=>cf.hidden=true))};
+  bar.append(cnt,mk_(B.selAll,()=>selAll(false)));if(B.selMore)bar.append(mk_(B.selMore,()=>selAll(true)));
+  bar.append(mk_('Deseleziona',()=>{B.sel=new Set();render()}),mk_('Sposta in '+B.folder,()=>ask('move'),'primary'),mk_('Elimina (Cestino)',()=>ask('trash'),'danger'),cf);el.append(bar);
+  for(const g of B.groups.slice(0,B.show)){
+    const box=document.createElement('div');box.className='dgroup '+B.cls(g);
+    const hd=document.createElement('div');hd.className='row';const tg=document.createElement('span');tg.className='tag';tg.textContent=B.tag(g);hd.append(tg);
+    const rw=document.createElement('div');rw.className='drow';
+    g.items.forEach((p,i)=>{const it=document.createElement('div');it.className='ditem';
+      const im=document.createElement('img');im.alt=p.name;im.loading='lazy';thumbURL(p).then(u=>{if(u)im.src=u});im.onclick=()=>openPhoto(p.id);
+      const lb=document.createElement('label');const cb=document.createElement('input');cb.type='checkbox';cb.checked=B.sel.has(p.id);
+      cb.onchange=()=>{cb.checked?B.sel.add(p.id):B.sel.delete(p.id);const c=$('bcount');if(c)c.textContent=boardCount(B)};
+      lb.append(cb,i===0?B.keepLbl:B.otherLbl);if(i===0)lb.className='keep';
+      const info=document.createElement('div');info.textContent=(p.w?p.w+'×'+p.h+' · ':'')+fmtBytes(p.size||0)+(p.taken?' · '+fmtDT(p.taken):'')+(p.sh!=null?' · nitidezza '+p.sh:'');
+      const pa=document.createElement('div');pa.className='path';pa.textContent=p.path;it.append(im,lb,info,pa);rw.append(it)});
+    const act=document.createElement('div');act.className='row';
+    const no=mk_(B===BOARDS.dups?'Non sono doppioni':'Non è una raffica',()=>{ST.meta.notDup=[...(ST.meta.notDup||[]),g.key];saveMeta();g.items.forEach(p=>B.sel.delete(p.id));B.groups=B.groups.filter(x=>x!==g);render()},'small');
+    act.append(no);box.append(hd,rw,act);el.append(box);
+  }
+  if(B.groups.length>B.show)el.append(mk_('Mostra altri gruppi ('+(B.groups.length-B.show)+')',()=>{B.show+=30;render()},'more'));
+}
+
+/* ================= views ================= */
+function visible(){return [...ST.photos.values()].filter(p=>!p.hidden)}
+function personPhotos(vis){const m=new Map(),add=(pid,id)=>{let s=m.get(pid);if(!s){s=new Set();m.set(pid,s)}s.add(id)};const byName=new Map(ST.people.map(x=>[low(x.name),x.id]));
+  for(const p of vis){for(const x of [...(p.f||[]).filter(x=>valid(x,'f')),...(p.a||[])]){if(!x.p||x.p==='_x')continue;add(x.p,p.id)}
+    if(p.fv!==3&&p.tags)for(const t of p.tags){const pid=byName.get(low(t));if(pid)add(pid,p.id)}}return m}
+function albumNames(vis){return memo('alb',()=>albumNamesNow(vis))}
+function albumNamesNow(vis){const set=new Set(ST.meta.albums||[]);vis.forEach(p=>p.album&&set.add(p.album));return [...set].sort((a,b)=>a.localeCompare(b,'it'))}
+const yearOf=p=>p.taken?new Date(p.taken).getFullYear():0;
+const LCOL={rosso:'#d64541',giallo:'#e0b000',verde:'#2e9e5b',blu:'#3a7bd5',viola:'#8e44ad'};
+function memWindow(y){const n=new Date(),a=new Date(y,n.getMonth(),n.getDate()-3).getTime(),b=new Date(y,n.getMonth(),n.getDate()+4).getTime();return [a,b]}
+function filtered(vis,pp){
+  const q=low(V.q.trim());const v=V.view;
+  if(v==='clip')return V.clipRes||[];
+  const l=vis.filter(p=>{
+    if(v==='fav'&&!p.fav)return false;if(v==='none'&&p.album)return false;if(v==='raw'&&!(p.raw||RAW.test(p.path)))return false;
+    if(v==='video'&&p.type!=='video')return false;if(v==='blur'&&!(p.cv===1&&p.type!=='video'&&p.sh<65))return false;
+    if(v.startsWith('a:')&&p.album!==v.slice(2))return false;if(v.startsWith('y:')&&String(yearOf(p))!==v.slice(2))return false;
+    if(v.startsWith('p:')&&!(pp.get(v.slice(2))||new Set()).has(p.id))return false;
+    if(v.startsWith('k:')&&!(p.a||[]).some(x=>x.k===v.slice(2)&&x.p!=='_x'))return false;
+    if(v.startsWith('l:')&&placeKey(p.pl)!==v.slice(2))return false;
+    if(v.startsWith('r:')&&!((p.r||0)>=+v.slice(2)))return false;
+    if(v.startsWith('lb:')&&p.l!==v.slice(3))return false;
+    if(v.startsWith('m:')){const [a,b]=memWindow(+v.slice(2));if(!(p.taken>=a&&p.taken<b))return false}
+    if(!q)return true;return low([p.name,p.album,p.path,...(p.tags||[]),p.cam&&p.cam.model,p.cam&&p.cam.lens,p.pl&&placeLabel(p.pl)].join(' ')).includes(q)});
+  const Tk=p=>p.taken||0;
+  return l.sort({new:(a,b)=>Tk(b)-Tk(a),old:(a,b)=>Tk(a)-Tk(b),name:(a,b)=>(a.name||'').localeCompare(b.name||'','it'),size:(a,b)=>(b.size||0)-(a.size||0)}[V.sort]);
+}
+async function clipSearch(q){
+  q=q.trim();if(!q)return;V.clipQ=q;V.clipRes=null;V.view='clip';V.limit=240;render();$('stats').textContent='Cerco “'+q+'”…';
+  try{const ml=await loadML();const t=qv(await ml.clipText(q),200);const res=[];
+    for(const p of ST.photos.values()){if(p.hidden||!p.c)continue;const d=p._c||(p._c=unb64(p.c));res.push([cosI(d,t),p])}
+    res.sort((a,b)=>b[0]-a[0]);const best=res.length?res[0][0]:0;V.clipRes=res.filter(r=>r[0]>=Math.max(.19,best-.075)).slice(0,500).map(r=>r[1]);
+  }catch(e){toast('Ricerca per contenuto non riuscita: '+errMsg(e));V.clipRes=[]}
+  render();
+}
+function chip(label,key,n,hl){
+  const b=document.createElement('button');b.type='button';b.className='chip';b.setAttribute('aria-pressed',V.view===key);
+  const s=document.createElement('span');s.textContent=label;const c=document.createElement('span');c.className=hl?'n new':'n';c.textContent=n;
+  b.append(s,c);b.onclick=()=>{V.view=key;V.limit=240;$('scan').hidden=true;render();window.scrollTo(0,0)};return b;
+}
+function renderRail(vis,pp,unknown){
+  const r=$('rail');r.replaceChildren();const h=t=>{const e=document.createElement('h2');e.textContent=t;return e};
+  const C=memo('rail',()=>{const c={vids:0,blur:0,fav:0,raw:0,none:0,r:[0,0,0,0,0,0],l:{},alb:new Map()};for(const p of vis){if(p.type==='video')c.vids++;else if(p.cv===1&&p.sh<65)c.blur++;if(p.fav)c.fav++;if(p.raw||RAW.test(p.path))c.raw++;if(!p.album)c.none++;else c.alb.set(p.album,(c.alb.get(p.album)||0)+1);for(let n=1;n<=(p.r||0)&&n<=5;n++)c.r[n]++;if(p.l)c.l[p.l]=(c.l[p.l]||0)+1}return c});
+  const vids=C.vids,blur=C.blur;
+  r.append(h('Libreria'),chip('Tutte le foto','all',vis.length),chip('★ Preferite','fav',C.fav),
+    chip('RAW','raw',C.raw));
+  if(vids)r.append(chip('▶ Video','video',vids));
+  r.append(chip('Senza album','none',C.none));
+  r.append(h('Da sistemare'),chip('Doppioni','dups',BOARDS.dups.groups?BOARDS.dups.groups.length:'',!!(BOARDS.dups.groups&&BOARDS.dups.groups.length)),
+    chip('Raffiche','bursts',BOARDS.bursts.groups?BOARDS.bursts.groups.length:''),chip('Mosse o sfocate','blur',blur));
+  const rs=[5,4,3].map(n=>[n,C.r[n]]).filter(x=>x[1]);const ls=Object.keys(LCOL).map(k=>[k,C.l[k]||0]).filter(x=>x[1]);
+  if(rs.length||ls.length){r.append(h('Valutazione'));rs.forEach(([n,c])=>r.append(chip('★'.repeat(n)+(n<5?' e più':''),'r:'+n,c)));
+    ls.forEach(([k,c])=>{const b=chip(k[0].toUpperCase()+k.slice(1),'lb:'+k,c);b.firstChild.style.cssText='border-left:10px solid '+LCOL[k]+';padding-left:6px';r.append(b)})}
+  r.append(h('Persone e animali'),chip('Volti e animali','people',unknown||'',unknown>0));
+  const sorted=[...ST.people].sort((a,b)=>a.name.localeCompare(b.name,'it'));
+  sorted.filter(p=>(p.kind||'persona')==='persona').forEach(p=>r.append(chip(p.name,'p:'+p.id,(pp.get(p.id)||new Set()).size)));
+  const kinds=memo('kinds',()=>{const kinds=new Map();vis.forEach(p=>new Set((p.a||[]).filter(x=>x.p!=='_x').map(x=>x.k)).forEach(k=>kinds.set(k,(kinds.get(k)||0)+1)));return kinds});
+  const pets=sorted.filter(p=>p.kind==='animale');
+  if(kinds.size||pets.length){r.append(h('Animali'));pets.forEach(p=>r.append(chip('🐾 '+p.name,'p:'+p.id,(pp.get(p.id)||new Set()).size)));
+    [...kinds.entries()].sort((a,b)=>b[1]-a[1]).forEach(([k,n])=>r.append(chip(k[0].toUpperCase()+k.slice(1),'k:'+k,n)))}
+  const pls=memo('pls',()=>{const pls=new Map();vis.forEach(p=>{if(p.pl){const k=placeKey(p.pl);const o=pls.get(k)||{n:0,pl:p.pl};o.n++;pls.set(k,o)}});return pls});
+  if(pls.size){r.append(h('Luoghi'),chip('🗺 Mappa','map',pls.size));[...pls.entries()].sort((a,b)=>b[1].n-a[1].n).slice(0,V.allPlaces?500:12).forEach(([k,o])=>r.append(chip(placeLabel({...o.pl,loc:''}),'l:'+k,o.n)));
+    if(pls.size>12&&!V.allPlaces){const b=document.createElement('button');b.type='button';b.className='chip';b.textContent='Tutti i luoghi…';b.onclick=()=>{V.allPlaces=true;render()};r.append(b)}}
+  const ys=memo('ys',()=>{const ys=new Map();vis.forEach(p=>{const y=yearOf(p);if(y)ys.set(y,(ys.get(y)||0)+1)});return ys});
+  if(ys.size){r.append(h('Anni'));[...ys.keys()].sort((a,b)=>b-a).forEach(y=>r.append(chip(String(y),'y:'+y,ys.get(y))))}
+  r.append(h('Album'));albumNames(vis).forEach(a=>r.append(chip(a,'a:'+a,C.alb.get(a)||0)));
+  const f=document.createElement('form');f.className='newalb';f.innerHTML='<input placeholder="Nuovo album" aria-label="Nome nuovo album"><button class="btn" type="submit">+</button>';
+  f.onsubmit=e=>{e.preventDefault();const v=f.querySelector('input').value.trim();if(!v)return;if(!ST.meta.albums.includes(v)){ST.meta.albums.push(v);saveMeta()}V.view='a:'+v;render()};r.append(f);
+  const cr=document.createElement('button');cr.type='button';cr.className='credits-link';cr.textContent='Fototeca · di Antonio Fulciniti · Crediti';cr.onclick=openCredits;r.append(cr);
+  const dl=$('pnames');dl.replaceChildren();ST.people.forEach(p=>dl.append(new Option(p.name)));
+}
+function renderAbar(name){const el=$('abar');el.replaceChildren();el.hidden=false;
+  const nm=namer('Nuovo nome per «'+name+'»','Rinomina',v=>renameAlbum(name,v),'none');
+  const del=document.createElement('button');del.type='button';del.className='btn danger';del.textContent='Elimina album';
+  del.onclick=()=>{if(!del.dataset.ok){del.dataset.ok=1;del.textContent='Confermi? Le foto restano, senza album';return}renameAlbum(name,'')};nm.append(del);
+  const n=document.createElement('p');n.className='note';n.textContent='Cambia solo il nome dell\'album in Fototeca: i file e le cartelle sul PC restano come sono. Se scrivi il nome di un album che esiste già, i due album si uniscono.';el.append(nm,n)}
+async function renameAlbum(old,nu){nu=(nu||'').trim();if(nu===old)return;let k=0;
+  for(const p of ST.photos.values())if(p.album===old){upd(p,{album:nu});k++}
+  ST.meta.albums=[...new Set((ST.meta.albums||[]).map(a=>a===old?nu:a).filter(Boolean))];
+  /* folders that gave the old name give the new one in the next scans too */
+  const m=ST.meta.albRen||{};for(const x in m)if(m[x]===old)m[x]=nu;m[old]=nu;ST.meta.albRen=m;
+  await saveMeta();await flush();V.view=nu?'a:'+nu:'all';render();window.scrollTo(0,0);
+  toast(nu?'Album rinominato in «'+nu+'» ('+k+' foto)':'Album eliminato: '+k+' foto ora sono senza album')}
+const FT_SRC='https://github.com/sirlosc/fototeca';
+const CREDITS=[
+  ['Fototeca','Ideata da Antonio Fulciniti, sviluppata con l\'aiuto di Claude (Anthropic). Software libero e open source con licenza GNU AGPL 3.0 o successiva: puoi usarlo, studiarlo, modificarlo e ridistribuirlo, mantenendo la stessa licenza e rendendo disponibile il codice.'],
+  ['ONNX Runtime Web','Microsoft · licenza MIT. Fa girare i modelli di intelligenza artificiale sul tuo PC, senza internet.'],
+  ['InsightFace SCRFD e ArcFace','Modelli per trovare e riconoscere i volti · i modelli sono concessi solo per uso non commerciale (licenza dei modelli InsightFace).'],
+  ['Ultralytics YOLOv8','Modelli per trovare e classificare gli animali · licenza AGPL 3.0.'],
+  ['OpenAI CLIP ViT-B/32','Ricerca delle foto per descrizione · licenza MIT.'],
+  ['CLIP multilingue (sentence-transformers)','Lettura delle descrizioni in italiano · licenza Apache 2.0.'],
+  ['GeoNames','Nomi di città e paesi dalle coordinate GPS · dati con licenza Creative Commons Attribuzione 4.0 (geonames.org).'],
+  ['Confini dei paesi','Mappa del mondo · dati cartografici di pubblico dominio (Natural Earth).'],
+  ['Caratteri','Bricolage Grotesque, Inter e JetBrains Mono · SIL Open Font License.'],
+  ['Electron','Solo nella versione da installare su Windows · licenza MIT.']];
+async function openCredits(){let dg=$('crdlg');if(dg)dg.remove();dg=document.createElement('dialog');dg.id='crdlg';dg.className='mvdlg';document.body.append(dg);
+  const h=document.createElement('h3');h.textContent='Fototeca';const by=document.createElement('p');by.className='note';by.textContent='di Antonio Fulciniti';
+  let ver='';try{if(D&&D.app&&D.app.version)ver=await D.app.version()}catch(e){}if(ver)by.textContent+=' · versione '+ver;
+  const ul=document.createElement('dl');ul.className='credits';for(const [t,d] of CREDITS){const dt=document.createElement('dt');dt.textContent=t;const dd=document.createElement('dd');dd.textContent=d;ul.append(dt,dd)}
+  const r=document.createElement('div');r.className='row';
+  const src=document.createElement('button');src.type='button';src.className='btn';src.textContent='Codice sorgente';src.onclick=()=>{const o=D&&D.shell&&D.shell.openExternal;if(o)o(FT_SRC).catch(()=>{});else window.open(FT_SRC,'_blank','noopener')};
+  if(D&&D.app&&D.app.checkUpdates){const up=document.createElement('button');up.type='button';up.className='btn';up.textContent='Cerca aggiornamenti';
+    up.onclick=async()=>{up.disabled=true;up.textContent='Controllo…';try{const v=await D.app.checkUpdates();up.textContent=v&&v!==ver?'Trovata la '+v+': la scarico, poi ti chiedo di riavviare':'Hai già l\'ultima versione'}catch(e){up.textContent='Controllo non riuscito (sei online?)'}};r.append(up)}
+  const cl=document.createElement('button');cl.type='button';cl.className='btn primary';cl.textContent='Chiudi';cl.onclick=()=>dg.close();r.append(src,cl);
+  h.className='credits-title';dg.append(h,by,ul,r);dg.showModal();cl.focus()}
+function albumOptions(sel,current){sel.replaceChildren();sel.add(new Option('— Nessun album —',''));albumNames(memo('vis',visible)).forEach(a=>sel.add(new Option(a,a)));sel.value=current||''}
+/* name box with our own list of people already named (the browser list does not open inside the app) */
+function namer(ph,btn,fn,kind){const f=document.createElement('form');f.className='namer';const i=document.createElement('input');i.placeholder=ph;i.setAttribute('aria-label',ph);i.autocomplete='off';
+  const b=document.createElement('button');b.className='btn primary';b.type='submit';b.textContent=btn;const L=document.createElement('div');L.className='sugg';L.hidden=true;L.setAttribute('role','listbox');f.append(i,b,L);
+  let items=[],on=-1;
+  const counts=()=>memo('pcount',()=>{const pp=personPhotos(memo('vis',visible)),m=new Map();for(const [k,v] of pp)m.set(k,v.size);return m});
+  const show=()=>{if(kind==='none'){L.hidden=true;return}const q=low(i.value.trim()),c=counts();
+    items=ST.people.filter(p=>(!kind||(p.kind||'persona')===kind)&&(!q||low(p.name).includes(q))).sort((a,b)=>(low(a.name).startsWith(q)?0:1)-(low(b.name).startsWith(q)?0:1)||a.name.localeCompare(b.name,'it')).slice(0,40);
+    L.replaceChildren();on=-1;
+    items.forEach((p,k)=>{const o=document.createElement('button');o.type='button';o.setAttribute('role','option');o.textContent=(p.kind==='animale'?'🐾 ':'')+p.name;
+      const sm=document.createElement('small');sm.textContent=(c.get(p.id)||0)+' foto';o.append(sm);
+      o.onmousedown=e=>e.preventDefault();o.onclick=()=>pick(p.name);L.append(o)});
+    L.hidden=!items.length};
+  const run=async v=>{if(f.classList.contains('working'))return;f.classList.add('working');i.disabled=b.disabled=true;b.textContent='Salvo…';L.hidden=true;await frame();try{await fn(v)}catch(e){toast('Non riuscito: '+errMsg(e))}finally{f.classList.remove('working');i.disabled=b.disabled=false;b.textContent=btn}};
+  const pick=name=>{i.value=name;run(name)};
+  const mark=()=>[...L.children].forEach((o,k)=>{o.classList.toggle('on',k===on);if(k===on)o.scrollIntoView({block:'nearest'})});
+  i.onfocus=show;i.onclick=show;i.oninput=show;i.onblur=()=>setTimeout(()=>L.hidden=true,150);
+  i.onkeydown=e=>{if(L.hidden)return;if(e.key==='ArrowDown'){e.preventDefault();on=Math.min(items.length-1,on+1);mark()}else if(e.key==='ArrowUp'){e.preventDefault();on=Math.max(-1,on-1);mark()}
+    else if(e.key==='Enter'&&on>=0){e.preventDefault();pick(items[on].name)}else if(e.key==='Escape'){L.hidden=true}};
+  f.onsubmit=e=>{e.preventDefault();if(i.value.trim())run(i.value)};return f}
+function refFor(pid){for(const p of ST.photos.values()){if(p.hidden)continue;for(const K of ['f','a']){const arr=p[K];if(!arr)continue;const i=arr.findIndex(x=>x.p===pid&&valid(x,K));if(i>=0)return [p,i,K]}}return null}
+function renderPeople(pp){
+  const el=$('people');el.replaceChildren();
+  const nt=document.createElement('p');nt.className='note';nt.textContent='Dai un nome a un gruppo una volta sola: Fototeca mette il tag a tutte le foto in cui compare quella persona o quell\'animale, anche a quelle delle prossime scansioni.';el.append(nt);
+  const legacy=[...ST.photos.values()].filter(p=>!p.hidden&&p.facesDone&&p.fv!==3).length;
+  if(legacy){const w=document.createElement('p');w.className='note';w.style.cssText='background:var(--warn-soft);color:var(--warn);padding:10px 12px;border-radius:8px';
+    w.textContent=legacy+' foto sono state analizzate con il vecchio riconoscimento. Rilancia “Scansiona” sulle stesse cartelle: verranno rianalizzate con quello nuovo, più preciso, e i nomi che hai già dato restano.';el.append(w)}
+  if(ST.people.length){const r=document.createElement('div');r.className='row';const cb=document.createElement('button');cb.type='button';cb.className='btn';cb.textContent='Ripulisci tutte le persone';
+    cb.title='Per ogni persona tiene il gruppo principale di volti e toglie quelli che non c\'entrano';cb.onclick=()=>{cb.disabled=true;cleanAll()};r.append(cb);el.append(r)}
+  for(const [kind,label] of [['persona','Persone'],['animale','I tuoi animali']]){
+    const list=ST.people.filter(p=>(p.kind||'persona')===kind);if(!list.length)continue;
+    const s=document.createElement('section'),h=document.createElement('h3'),g=document.createElement('div');h.textContent=label;g.className='pgrid';
+    for(const per of list.sort((a,b)=>(pp.get(b.id)||new Set()).size-(pp.get(a.id)||new Set()).size)){
+      const c=document.createElement('button');c.type='button';c.className='pcard';const ref=refFor(per.id);
+      if(ref){const fe=faceEl(ref[0],ref[1],null,'',ref[2]);fe.querySelector('.fimg').onclick=null;c.append(fe)}
+      else{const s=document.createElement('span');s.className='fimg';s.style.cssText='display:grid;place-items:center;font:600 1.6rem var(--f-display);color:var(--muted);border-radius:50%';s.textContent=(per.name[0]||'?').toUpperCase();c.append(s)}
+      const b=document.createElement('b');b.textContent=per.name;const sm=document.createElement('small');sm.textContent=(pp.get(per.id)||new Set()).size+' foto';
+      c.append(b,sm);c.onclick=()=>{V.view='p:'+per.id;render();window.scrollTo(0,0)};g.append(c)}
+    s.append(h,g);el.append(s)}
+  for(const K of ['f','a']){
+    const cl=clusters(K),s=document.createElement('section'),h=document.createElement('h3');const tot=cl.reduce((a,c)=>a+c.faces.length,0);
+    if(K==='a'&&!tot&&![...ST.photos.values()].some(p=>(p.a||[]).some(x=>x.u&&!x.p)))continue;
+    h.textContent=K==='f'?(tot?'Chi sono? ('+tot+' volti da riconoscere)':'Nessun volto da riconoscere'):'Quali animali sono? ('+tot+' da riconoscere)';s.append(h);
+    if(K==='f'&&(ST.meta.ign||[]).some(g=>g.K==='f')){const r=document.createElement('div');r.className='row';const nt=document.createElement('span');nt.className='note';nt.textContent=(ST.meta.ign||[]).filter(g=>g.K==='f').length+' gruppi ignorati: i volti che gli somigliano non vengono più proposti, anche nelle prossime scansioni.';
+      const ub=document.createElement('button');ub.type='button';ub.className='btn small';ub.textContent='Ripristina gli ignorati';ub.onclick=()=>{if(ub.dataset.ok)unignoreAll('f');else{ub.dataset.ok=1;ub.textContent='Confermi? Tornano tutti da riconoscere'}};r.append(nt,ub);s.append(r)}
+    const groups=cl.filter(c=>c.faces.length>1),singles=cl.filter(c=>c.faces.length===1);
+    for(const c of groups.slice(0,40)){
+      const box=document.createElement('div');box.className='card';
+      if(K==='a'){const t=document.createElement('span');t.className='tag';t.textContent=c.k;box.append(t)}
+      const fw=document.createElement('div');fw.className='faces';
+      c.faces.slice(0,24).forEach(f=>fw.append(faceEl(f.p,f.i,()=>setFace(f.p,f.i,'_x',K),K==='a'?'Non è un animale':'Togli da questo gruppo',K)));box.append(fw);
+      if(c.faces.length>24){const n=document.createElement('p');n.className='note';n.textContent='e altri '+(c.faces.length-24)+' dello stesso gruppo';box.append(n)}
+      const nm=namer(K==='f'?'Chi è? Scrivi il nome o sceglilo':'Come si chiama?','Salva',v=>nameFaces(c.faces.map(f=>[f.p,f.i]),v,K),KS[K].kind);
+      const ig=document.createElement('button');ig.type='button';ig.className='btn';ig.textContent=K==='a'?'Non è un animale':'Ignora';if(K==='a')ig.className='btn danger';ig.onclick=()=>{ig.disabled=true;ignoreGroup(c.faces,K)};
+      const un=document.createElement('button');un.type='button';un.className='btn';un.textContent='Lascia senza nome';un.title='Non me lo chiedere più, ma tienilo nelle foto';un.onclick=()=>{un.disabled=true;leaveUnnamed(c.faces,K)};
+      nm.append(un,ig);box.append(nm);s.append(box)}
+    if(singles.length){const box=document.createElement('div');box.className='card';const n=document.createElement('p');n.className='note';
+      n.textContent=(K==='f'?'Volti visti una volta sola':'Animali visti una volta sola')+' ('+singles.length+'). Tocca per aprire la foto e dargli un nome da lì, oppure toglilo con ✕.';
+      const fw=document.createElement('div');fw.className='faces';singles.slice(0,80).forEach(c=>{const f=c.faces[0];fw.append(faceEl(f.p,f.i,()=>setFace(f.p,f.i,'_x',K),'Ignora',K))});
+      const r=document.createElement('div');r.className='row';r.style.marginTop='10px';const all=singles.map(c=>c.faces[0]);
+      const ub=document.createElement('button');ub.type='button';ub.className='btn';ub.textContent=(K==='a'?'Lascia tutti senza nome':'Lascia tutti senza nome')+' ('+all.length+')';
+      ub.onclick=()=>{if(!ub.dataset.ok){ub.dataset.ok=1;ub.textContent='Confermi? Non te li chiedo più'+(K==='a'?', restano cercabili come cavallo, gatto…':'');return}ub.disabled=true;leaveUnnamed(all,K)};r.append(ub);
+      box.append(n,fw,r);s.append(box)}
+    {let nu=0;for(const p of ST.photos.values())for(const x of p[K]||[])if(x.u&&!x.p)nu++;
+      if(nu){const r=document.createElement('div');r.className='row';const t=document.createElement('span');t.className='note';t.textContent=nu+(K==='a'?' animali lasciati senza nome.':' volti lasciati senza nome.');
+        const b=document.createElement('button');b.type='button';b.className='btn small';b.textContent='Riproponili';b.onclick=()=>unnamedBack(K);r.append(t,b);s.append(r)}}
+    el.append(s)}
+}
+function renderPbar(pid){
+  const el=$('pbar');el.replaceChildren();const per=ST.people.find(p=>p.id===pid);if(!per){el.hidden=true;return}el.hidden=false;
+  const K=per.kind==='animale'?'a':'f';const refs=personRefs(pid,K);
+  const mkB=(t,fn,cls)=>{const b=document.createElement('button');b.type='button';b.className='btn '+(cls||'');b.textContent=t;b.onclick=fn;return b};
+  const nm=namer('Rinomina '+per.name,'Rinomina',v=>renamePerson(pid,v),'none');
+  const del=mkB(K==='f'?'Elimina persona':'Elimina animale',()=>{if(del.dataset.ok)deletePerson(pid);else{del.dataset.ok=1;del.textContent='Conferma (le foto restano)'}},'danger');nm.append(del);
+  if(!refs.length){const t=document.createElement('p');t.className='note';const n=V.list.length;
+    t.textContent=per.name+' non ha ancora volti riconosciuti con il nuovo sistema.'+(n?' Qui sotto vedi le '+n+' foto che hanno il tag “'+per.name+'” dalla vecchia analisi.':' Nessuna foto è collegata a questo nome.')+' Per collegare i volti apri “Volti e animali” e scrivi '+per.name+' sul gruppo giusto, oppure apri una foto e scrivi il nome sotto il volto.';
+    el.append(t,nm);return}
+  if(V.fselPid!==pid){V.fsel=new Set();V.fselPid=pid;V.fpick=false}
+  let order=refs;if(refs.length>=3){const core=memo('core'+pid,()=>coreOf(refs,K)[0]);order=refs.map(f=>({f,s:simToCore(f,core)})).sort((a,b)=>a.s-b.s).map(x=>x.f)}
+  const t=document.createElement('p');t.className='note';
+  t.textContent=refs.length+(K==='f'?' volti riconosciuti come ':' foto riconosciute come ')+per.name+'. Per primi vedi i più dubbi. Tocca ✕ su un volto sbagliato, oppure usa “Seleziona volti” per spostarne tanti insieme su un\'altra persona (per esempio la gemella).';
+  const tr=document.createElement('div');tr.className='row';
+  tr.append(mkB(V.fpick?'Fine selezione':'Seleziona volti',()=>{V.fpick=!V.fpick;V.fsel=new Set();render()},V.fpick?'':'primary'));
+  if(!V.fpick){tr.append(mkB('Ripulisci '+per.name,e=>{e.target.disabled=true;cleanPerson(pid)}));
+    if(V.undo&&V.undo.pid===pid)tr.append(mkB('Annulla ripulitura ('+V.undo.gone.length+')',()=>{const un=V.undo;V.undo=null;un.gone.forEach(([p,i])=>{if(p[un.K][i]&&!p[un.K][i].p)setFace(p,i,pid,un.K)});toast('Ripristinati '+un.gone.length+' volti');render()}))}
+  const fw=document.createElement('div');fw.className='faces'+(V.fpick?' pick':'');
+  const cnt=document.createElement('b');const upc=()=>cnt.textContent=V.fsel.size+' volti selezionati';upc();
+  order.slice(0,V.fshow||240).forEach(f=>{const key=f.p.id+'|'+f.i;
+    const fe=faceEl(f.p,f.i,V.fpick?null:()=>rejectFace(f.p,f.i,pid,K),'Non è '+per.name,K);
+    if(V.fsel.has(key))fe.classList.add('picked');
+    if(V.fpick){const im=fe.querySelector('.fimg');im.title='Seleziona';im.onclick=()=>{V.fsel.has(key)?V.fsel.delete(key):V.fsel.add(key);fe.classList.toggle('picked');upc()}}
+    fw.append(fe)});
+  el.append(t,tr);
+  if(V.fpick){const sel=()=>order.filter(f=>V.fsel.has(f.p.id+'|'+f.i));
+    const box=document.createElement('div');box.className='bulk';box.style.cssText='position:sticky;top:68px;z-index:4';
+    const mv=namer('Sono di un\'altra persona: scrivi il nome','Sposta',v=>{const s=sel();if(!s.length){toast('Seleziona prima qualche volto');return}V.fsel=new Set();V.fpick=false;moveFaces(s.map(f=>[f.p,f.i]),v,K,pid)},KS[K].kind);
+    mv.style.flex='1 1 320px';
+    box.append(cnt,mv,mkB('Non sono '+per.name,()=>{const s=sel();s.forEach(f=>rejectFace(f.p,f.i,pid,K));V.fsel=new Set();toast(s.length+' volti tolti da '+per.name);render()},'danger'),mkB('Deseleziona',()=>{V.fsel=new Set();render()}));
+    el.append(box)}
+  el.append(fw);
+  if(refs.length>(V.fshow||240))el.append(mkB('Mostra altri volti ('+(refs.length-(V.fshow||240))+')',()=>{V.fshow=(V.fshow||240)+240;render()},'more'));
+  const others=ST.people.filter(x=>x.id!==pid&&(x.kind||'persona')===(per.kind||'persona'));
+  if(others.length){const sp=document.createElement('div');sp.className='row';const lab=document.createElement('span');lab.className='note';lab.textContent='Si somiglia con qualcuno (gemelli, fratelli)?';
+    const so=document.createElement('select');so.className='sort';so.setAttribute('aria-label','Persona simile');others.sort((a,b)=>a.name.localeCompare(b.name,'it')).forEach(o=>so.add(new Option(o.name,o.id)));
+    sp.append(lab,so,mkB('Separa i volti',async e=>{e.target.disabled=true;const m=await separate(pid,so.value,K);toast(m?m+' volti riassegnati tra '+per.name+' e '+personName(so.value):'Nessun volto da spostare: i volti che hai confermato tu non vengono toccati');render()}));
+    el.append(sp)}
+  el.append(nm);
+}
+const MONTHS=['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
+const fmtDur=d=>{d=Math.round(d||0);return Math.floor(d/60)+':'+String(d%60).padStart(2,'0')};
+function renderMemories(vis){
+  const el=$('memo');el.replaceChildren();if(V.view!=='all'||V.q){el.hidden=true;return}
+  const now=new Date().getFullYear(),cards=[];
+  for(let y=now-1;y>=now-40&&cards.length<6;y--){const [a,b]=memWindow(y);const ps=vis.filter(p=>p.taken>=a&&p.taken<b&&p.type!=='video');if(!ps.length)continue;
+    const best=[...ps].sort((x,z)=>((z.r||0)*1e6+(z.fav?5e5:0)+(z.sh||0)+(z.f||[]).length*30)-((x.r||0)*1e6+(x.fav?5e5:0)+(x.sh||0)+(x.f||[]).length*30))[0];cards.push({y,n:ps.length,best})}
+  if(!cards.length){el.hidden=true;return}el.hidden=false;
+  const h=document.createElement('h3');h.textContent='Ricordi di questi giorni';h.style.cssText='margin:0 0 8px;font-family:var(--f-display);font-weight:500';el.append(h);
+  const row=document.createElement('div');row.className='memrow';
+  for(const c of cards){const b=document.createElement('button');b.type='button';b.className='mem';const im=document.createElement('img');im.alt='';thumbURL(c.best).then(u=>{if(u)im.src=u});
+    const t=document.createElement('span');const k=now-c.y;t.textContent=(k===1?'Un anno fa':k+' anni fa')+' · '+c.n+' foto';b.append(im,t);b.onclick=()=>{V.view='m:'+c.y;render();window.scrollTo(0,0)};row.append(b)}
+  el.append(row);
+}
+let MAPVB=null;
+async function renderMap(vis){
+  const el=$('mapv');if(!window.FTWORLD){el.textContent='Carico la mappa…';await loadScript('world.js')}
+  const K=.78,pts=new Map();vis.forEach(p=>{if(!p.gps||!p.pl)return;const k=placeKey(p.pl);const o=pts.get(k)||{n:0,la:0,lo:0,pl:p.pl};o.n++;o.la+=p.gps[0];o.lo+=p.gps[1];pts.set(k,o)});
+  const P=[...pts.entries()].map(([k,o])=>({k,n:o.n,x:o.lo/o.n*K,y:-o.la/o.n,pl:o.pl})).sort((a,b)=>b.n-a.n);
+  if(!MAPVB){if(P.length){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;P.forEach(q=>{x0=Math.min(x0,q.x);x1=Math.max(x1,q.x);y0=Math.min(y0,q.y);y1=Math.max(y1,q.y)});
+      const w=Math.max(4,(x1-x0)*1.4),hh=Math.max(3,(y1-y0)*1.4);MAPVB=[(x0+x1)/2-w/2,(y0+y1)/2-hh/2,w,hh]}else MAPVB=[5,-48,16,12]}
+  const NS='http://www.w3.org/2000/svg',svg=document.createElementNS(NS,'svg');svg.setAttribute('class','map');svg.setAttribute('preserveAspectRatio','xMidYMid meet');
+  const draw=()=>{const [x,y,w,hh]=MAPVB;svg.setAttribute('viewBox',x+' '+y+' '+w+' '+hh);svg.replaceChildren();
+    const g=document.createElementNS(NS,'g');g.setAttribute('transform','scale('+K+',1)');
+    for(const c of window.FTWORLD){const pa=document.createElementNS(NS,'path');pa.setAttribute('d',c.d);pa.setAttribute('class',c.c==='IT'?'land it':'land');g.append(pa)}svg.append(g);
+    const r0=w/300;P.forEach((q,i)=>{const c=document.createElementNS(NS,'circle');c.setAttribute('cx',q.x);c.setAttribute('cy',q.y);c.setAttribute('r',r0*(1.6+Math.sqrt(q.n)/2));c.setAttribute('class','pin');
+      const tt=document.createElementNS(NS,'title');tt.textContent=placeLabel({...q.pl,loc:''})+' · '+q.n+' foto';c.append(tt);c.onclick=()=>{V.view='l:'+q.k;render();window.scrollTo(0,0)};svg.append(c);
+      if(i<10){const t=document.createElementNS(NS,'text');t.setAttribute('x',q.x+r0*3);t.setAttribute('y',q.y+r0);t.setAttribute('font-size',r0*4.2);t.setAttribute('class','plbl');t.textContent=q.pl.n;svg.append(t)}})};
+  draw();
+  svg.onwheel=e=>{e.preventDefault();const [x,y,w,hh]=MAPVB,rc=svg.getBoundingClientRect(),f=e.deltaY>0?1.25:.8,mx=x+(e.clientX-rc.left)/rc.width*w,my=y+(e.clientY-rc.top)/rc.height*hh;
+    MAPVB=[mx-(mx-x)*f,my-(my-y)*f,w*f,hh*f];draw()};
+  let drag=null;svg.onpointerdown=e=>{drag={x:e.clientX,y:e.clientY,vb:[...MAPVB]};svg.setPointerCapture(e.pointerId)};
+  svg.onpointermove=e=>{if(!drag)return;const rc=svg.getBoundingClientRect(),[x,y,w,hh]=drag.vb,sc=Math.max(w/rc.width,hh/rc.height);MAPVB=[x-(e.clientX-drag.x)*sc,y-(e.clientY-drag.y)*sc,w,hh];draw()};
+  svg.onpointerup=()=>drag=null;
+  const tools=document.createElement('div');tools.className='row';
+  const zb=(t,f)=>{const b=document.createElement('button');b.type='button';b.className='btn small';b.textContent=t;b.onclick=f;return b};
+  const zoom=f=>{const [x,y,w,hh]=MAPVB;MAPVB=[x+w*(1-f)/2,y+hh*(1-f)/2,w*f,hh*f];draw()};
+  tools.append(zb('+',()=>zoom(.7)),zb('−',()=>zoom(1.4)),zb('Italia',()=>{MAPVB=[5.5*K,-48,14*K,13];draw()}),zb('Mondo',()=>{MAPVB=[-180*K,-85,360*K,150];draw()}));
+  const n=document.createElement('p');n.className='note';n.textContent=P.length?P.reduce((a,q)=>a+q.n,0)+' foto con posizione in '+P.length+' luoghi. Rotellina per lo zoom, trascina per spostarti, tocca un punto per vedere le foto.':'Nessuna foto con posizione GPS. Le foto del telefono di solito ce l\'hanno, quelle della reflex no (a meno di usare SnapBridge).';
+  el.replaceChildren(tools,svg,n);
+}
+function render(){
+  if(!ST.root)return;
+  const vis=memo('vis',visible),pp=memo('pp',()=>personPhotos(vis));
+  const unknown=memo('unk',()=>{let u=0;for(const p of vis)for(const K of ['f','a'])if(p[K])for(const x of p[K])if(!x.p&&!x.u&&valid(x,K))u++;return u});
+  renderRail(vis,pp,unknown);
+  const v=V.view,special=['people','dups','bursts','map'].includes(v);
+  const l=V.list=special?[]:filtered(vis,pp);
+  const title={all:'Tutte le foto',fav:'Preferite',none:'Senza album',raw:'Foto RAW',video:'Video',blur:'Foto mosse o sfocate',people:'Volti e animali',dups:'Doppioni',bursts:'Raffiche',map:'Mappa',clip:'“'+V.clipQ+'”'}[v]
+    ||(v.startsWith('p:')?personName(v.slice(2)):v.startsWith('k:')?v.slice(2)[0].toUpperCase()+v.slice(3):v.startsWith('l:')?placeLabel((l[0]||{}).pl||{n:v.slice(2).split('|')[0],cc:'IT'}):
+      v.startsWith('r:')?'★'.repeat(+v.slice(2))+(v.slice(2)<5?' e più':''):v.startsWith('lb:')?'Etichetta '+v.slice(3):v.startsWith('m:')?'Ricordi: '+new Date().getDate()+' '+MONTHS[new Date().getMonth()]+' '+v.slice(2):v.slice(2));
+  $('title').textContent=title;$('count').textContent=vis.length.toLocaleString('it-IT')+' foto';
+  const noC=v==='clip'?vis.filter(p=>!p.c).length:0;
+  $('stats').textContent=special?'':l.length.toLocaleString('it-IT')+' foto · '+fmtBytes(l.reduce((s,p)=>s+(p.size||0),0))+(noC?' · '+noC+' foto non ancora analizzate per contenuto':'');
+  if(v.startsWith('a:'))renderAbar(v.slice(2));else $('abar').hidden=true;
+  $('people').hidden=v!=='people';if(v==='people')renderPeople(pp);
+  $('dups').hidden=!(v==='dups'||v==='bursts');if(v==='dups')renderBoard($('dups'),BOARDS.dups);if(v==='bursts')renderBoard($('dups'),BOARDS.bursts);
+  $('mapv').hidden=v!=='map';if(v==='map')renderMap(vis);
+  if(v.startsWith('p:'))renderPbar(v.slice(2));else $('pbar').hidden=true;
+  renderMemories(vis);
+  const g=$('grid');g.replaceChildren();g.hidden=special;
+  const timeline=(V.sort==='new'||V.sort==='old')&&v!=='clip';let lastM='';
+  l.slice(0,V.limit).forEach((p,i)=>{
+    if(timeline&&p.taken){const d=new Date(p.taken),m=MONTHS[d.getMonth()]+' '+d.getFullYear();if(m!==lastM){lastM=m;const hd=document.createElement('div');hd.className='mhead';hd.textContent=m;g.append(hd)}}
+    const t=document.createElement('div');t.className='tile';
+    const img=document.createElement('img');img.loading='lazy';img.alt=p.name||'Foto';
+    if(p.w&&p.h){img.width=p.w;img.height=p.h;img.style.aspectRatio=p.w+'/'+p.h}else if(p.type==='video')img.style.aspectRatio='16/9';
+    const u=UC.get(thumbPath(p.id));if(u)img.src=u;else thumbURL(p).then(u=>{if(u)img.src=u;else if(p.type==='video'){t.classList.add('novid');img.alt=''}});
+    const cap=document.createElement('div');cap.className='cap';cap.textContent=(p.name||'')+(p.taken?' · '+fmtDate(p.taken):'')+(p.pl?' · '+p.pl.n:'');t.append(img,cap);
+    t.tabIndex=0;t.setAttribute('role','button');t.setAttribute('aria-label','Apri '+(p.name||'foto'));
+    const bd=p.type==='video'?'▶ '+(p.dur?fmtDur(p.dur):'video'):(p.raw?'RAW+JPG':RAW.test(p.path)?'RAW':'');
+    if(bd){const b=document.createElement('span');b.className='badge';b.textContent=bd;t.append(b)}
+    if(p.r||p.l){const b=document.createElement('span');b.className='rbadge';b.textContent=p.r?'★'+p.r:'';if(p.l)b.style.borderLeft='8px solid '+LCOL[p.l];t.append(b)}
+    const open=()=>{if(V.selecting)toggleSel(p.id);else openLb(i)};t.onclick=open;t.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}};
+    const f=document.createElement('button');f.type='button';f.className='fav'+(p.fav?' on':'');f.textContent=p.fav?'★':'☆';f.setAttribute('aria-label',p.fav?'Togli dai preferiti':'Aggiungi ai preferiti');
+    f.onclick=e=>{e.stopPropagation();upd(p,{fav:!p.fav})};t.append(f);
+    if(V.selecting){const c=document.createElement('input');c.type='checkbox';c.className='sel';c.checked=V.sel.has(p.id);c.setAttribute('aria-label','Seleziona');c.onclick=e=>{e.stopPropagation();toggleSel(p.id)};t.append(c)}
+    g.append(t)});
+  $('more').hidden=special||l.length<=V.limit;$('more').textContent='Mostra altre '+Math.min(240,l.length-V.limit)+' foto';
+  const e=$('empty');
+  if(!l.length&&!special){e.hidden=false;e.replaceChildren();const s=document.createElement('strong');
+    if(!vis.length){s.textContent='L\'archivio è vuoto';e.append(s,'Premi “Scansiona” e indica le cartelle con le tue foto, per esempio E:\\Foto_Nikon.')}
+    else if(v==='clip'){s.textContent=V.clipRes?'Nessuna foto trovata':'Cerco…';e.append(s,V.clipRes?'Prova a descrivere la scena con altre parole.':'')}
+    else{s.textContent='Nessuna foto qui';e.append(s,V.q?'Nessun nome, tag o cartella contiene “'+V.q+'”.':'Questa vista non contiene foto.');
+      if(V.q){const r=document.createElement('div');r.className='row';const b=document.createElement('button');b.className='btn primary';b.type='button';b.textContent='Cerca “'+V.q+'” nel contenuto delle foto';b.onclick=()=>clipSearch(V.q);r.append(b);e.append(r)}}}
+  else e.hidden=true;
+  $('qclip').hidden=!V.q.trim();
+  $('bulk').hidden=!V.selecting;$('selcount').textContent=V.sel.size+' selezionate';if(V.selecting)albumOptions($('bulkalb'),'');
+}
+function toggleSel(id){V.sel.has(id)?V.sel.delete(id):V.sel.add(id);render()}
+/* the lightbox keeps its own list, so opening a photo from Volti, Doppioni or a person never changes the page behind it */
+const LB=()=>V.tmp||V.list;
+function openPhoto(id){const i=V.list.findIndex(p=>p.id===id);if(i>=0){openLb(i);return}const p=ST.photos.get(id);if(p)openLb(0,[p])}
+
+/* ================= lightbox ================= */
+let FULL=null,lastLb=null;
+function openLb(i,list){V.tmp=list||null;V.ret=window.scrollY;V.open=i;lastLb=null;$('lb').hidden=false;$('fconfirm').hidden=true;fillLb();document.body.style.overflow='hidden';$('lbclose').focus()}
+function closeLb(){V.open=-1;V.tmp=null;$('lb').hidden=true;document.body.style.overflow='';const y=V.ret||0;requestAnimationFrame(()=>window.scrollTo(0,y));if(FULL){URL.revokeObjectURL(FULL);FULL=null}const v=$('lbvid');v.pause();v.removeAttribute('src');if(VURL){URL.revokeObjectURL(VURL);VURL=null}}
+function step(d){const l=LB();if(!l.length)return;V.open=(V.open+d+l.length)%l.length;$('fconfirm').hidden=true;fillLb()}
+let VURL=null;
+async function showVideo(p){const v=$('lbvid');$('lbimg').hidden=true;v.hidden=false;v.removeAttribute('src');if(VURL){URL.revokeObjectURL(VURL);VURL=null}
+  const ext=()=>{v.hidden=true;$('lbimg').hidden=false;toast('Apro il video con il lettore del PC…');D.shell.openPath(p.path).catch(e=>toast('Video non aperto: '+errMsg(e)))};
+  if(!canPreview(p))return ext();
+  v.onerror=()=>{if(LB()[V.open]===p&&v.getAttribute('src'))ext()};
+  try{const u8=await D.fs.readFile(p.path);if(LB()[V.open]!==p)return;VURL=URL.createObjectURL(new Blob([u8],{type:vmime(p.path)}));v.src=VURL}catch(e){ext()}}
+async function showFull(p){if(p.type==='video')return showVideo(p);$('lbvid').hidden=true;$('lbvid').pause?.();$('lbimg').hidden=false;try{const L=await loadImage(p.path);let blob=L.blob;if(L.rot&&L.rot!==1)blob=await canvasBlob(toCanvas(L.bmp,L.rot,3200),.9);L.bmp.close();
+  if(LB()[V.open]!==p)return;if(FULL)URL.revokeObjectURL(FULL);FULL=URL.createObjectURL(blob);$('lbimg').src=FULL}catch(e){}}
+function fillLb(){
+  const p=LB()[V.open];if(!p){closeLb();return}
+  if(lastLb!==p.id){lastLb=p.id;if(FULL){URL.revokeObjectURL(FULL);FULL=null}
+    $('lbimg').src=UC.get(thumbPath(p.id))||'';thumbURL(p).then(u=>{if(u&&LB()[V.open]===p&&!FULL)$('lbimg').src=u});showFull(p);
+    $('lbimg').alt=p.name||'Foto';$('fname').value=p.name||'';$('ftags').value=(p.tags||[]).join(', ');albumOptions($('falb'),p.album)}
+  $('ffav').textContent=p.fav?'★ Preferita':'☆ Preferita';
+  const st=$('fstars');st.replaceChildren();
+  for(let n=1;n<=5;n++){const b=document.createElement('button');b.type='button';b.textContent='★';b.className=(p.r||0)>=n?'on':'';b.title=n+' stelle (tasto '+n+')';b.onclick=()=>setRating(p,(p.r||0)===n?0:n);st.append(b)}
+  Object.entries(LCOL).forEach(([k,c],i)=>{const b=document.createElement('button');b.type='button';b.className='lab'+(p.l===k?' on':'');b.style.background=c;b.title='Etichetta '+k+(i<4?' (tasto '+(6+i)+')':'');b.setAttribute('aria-label',b.title);b.onclick=()=>setLabel(p,p.l===k?'':k);st.append(b)});
+  const fw=$('lbfaces');fw.replaceChildren();
+  for(const K of ['f','a'])(p[K]||[]).forEach((x,i)=>{if(x.p==='_x')return;const box=document.createElement('div');box.style.cssText='display:flex;flex-direction:column;gap:4px;width:120px';
+    const fe=faceEl(p,i,x.p?()=>rejectFace(p,i,x.p,K):null,x.p?'Non è '+personName(x.p):'',K);fe.querySelector('.fimg').onclick=null;box.append(fe);
+    if(x.p){const b=document.createElement('small');b.textContent=(K==='a'?'🐾 ':'')+personName(x.p);b.style.cursor='pointer';b.title='Cambia nome';const from=x.p;
+      b.onclick=()=>{const nm=namer('Nome giusto','OK',v=>moveFaces([[p,i]],v,K,from),KS[K].kind);nm.querySelector('input').style.cssText='font-size:13px;padding:5px;flex:1 1 60px';nm.querySelector('button').className='btn small';b.replaceWith(nm);nm.querySelector('input').focus()};box.append(b)}
+    else{const nm=namer(K==='f'?'Chi è?':'Nome ('+x.k+')','OK',v=>nameFaces([[p,i]],v,K),KS[K].kind);nm.querySelector('input').style.cssText='font-size:13px;padding:5px;flex:1 1 60px';nm.querySelector('button').className='btn small';box.append(nm)}
+    fw.append(box)});
+  const m=$('fmeta');m.replaceChildren();const g=p.w&&p.h?gcd(p.w,p.h):1;
+  const rows=[['Scattata',p.taken?fmtDT(p.taken):'—'],['Fotocamera',(p.cam&&p.cam.model)||'—'],['Obiettivo',(p.cam&&p.cam.lens)||'—'],['Esposizione',camText(p.cam)||'—'],
+    ['Volti',p.facesDone?String((p.f||[]).filter(x=>x.p!=='_x').length)+(p.fv===3?'':' (vecchio riconoscimento)'):'non analizzata'],['Animali',p.av===1?((p.a||[]).map(x=>x.k).join(', ')||'nessuno'):'—'],
+    ['Luogo',p.pl?placeLabel(p.pl):(p.gps?p.gps.join(', '):'—')],['Nitidezza',p.sh!=null?p.sh+(p.sh<65?' (mossa o sfocata)':p.sh<150?' (discreta)':' (buona)'):'—'],
+    ['Dimensioni',p.w?p.w+' × '+p.h+' px':'—'],['Megapixel',p.w?(p.w*p.h/1e6).toFixed(1)+' MP':'—'],['Proporzioni',p.w?(p.w/g<=32?p.w/g+':'+p.h/g:(p.w/p.h).toFixed(2)+':1'):'—'],
+    ['Peso',p.size?fmtBytes(p.size):'—'],['Durata',p.type==='video'?fmtDur(p.dur):''],['Formato',p.type==='video'?'Video '+p.path.split('.').pop().toUpperCase():p.raw?'JPEG + RAW':(RAW.test(p.path)?'RAW ('+p.path.split('.').pop().toUpperCase()+')':(p.type||'').replace('image/','').toUpperCase())],
+    ['File',p.path]];if(p.raw)rows.push(['RAW',p.raw]);rows.push(['Posizione',(V.open+1)+' di '+LB().length]);
+  rows.filter(r=>r[1]!=='').forEach(([k,v])=>{const dt=document.createElement('dt');dt.textContent=k;const dd=document.createElement('dd');dd.textContent=v;m.append(dt,dd)});
+}
+$('lbclose').onclick=closeLb;$('lbprev').onclick=()=>step(-1);$('lbnext').onclick=()=>step(1);
+document.addEventListener('keydown',e=>{if($('lb').hidden)return;if(e.target.matches('input,select,textarea'))return;
+  if(e.key==='Escape')closeLb();if(e.key==='ArrowLeft')step(-1);if(e.key==='ArrowRight')step(1);
+  const p=LB()[V.open];if(!p)return;if(/^[0-5]$/.test(e.key))setRating(p,+e.key);const lk={6:'rosso',7:'giallo',8:'verde',9:'blu'}[e.key];if(lk)setLabel(p,p.l===lk?'':lk)});
+function setRating(p,r){upd(p,{r});writeXmp(p);fillLb()}
+function setLabel(p,l){upd(p,{l});writeXmp(p);fillLb()}
+$('ffav').onclick=()=>{const p=LB()[V.open];upd(p,{fav:!p.fav})};
+$('fsave').onclick=()=>{const p=LB()[V.open];upd(p,{name:$('fname').value.trim(),album:$('falb').value,tags:$('ftags').value.split(',').map(t=>t.trim()).filter(Boolean)});toast('Salvato')};
+$('fpc').onclick=()=>{const p=LB()[V.open];D.shell.openPath(p.path).catch(e=>toast('Non riesco ad aprirla: '+errMsg(e)))};
+$('fdir').onclick=()=>{const p=LB()[V.open];D.shell.showItemInFolder(p.path).catch(e=>toast(errMsg(e)))};
+/* WhatsApp: light copies (2048 px JPEG) in a folder, shown selected so they can be dragged into the chat */
+async function shareWA(ps){
+  ps=ps.filter(Boolean);if(!ps.length){toast('Seleziona prima qualche foto');return}
+  const d=join(ST.root,'Da condividere',new Date().toISOString().slice(0,10));await mk(d);
+  const out=[],errs=[];
+  for(const [i,p] of ps.entries()){toast('Preparo per WhatsApp '+(i+1)+' di '+ps.length+'…');
+    try{let name=baseName(p.path);if(p.type!=='video')name=name.replace(/\.[^.]+$/,'.jpg');let dest=join(d,name),k=1;while(await D.fs.exists(dest))dest=join(d,name.replace(/(\.[^.]+)$/,'-'+(k++)+'$1'));
+      if(p.type==='video'){if((p.size||0)>2e9)throw new Error('video oltre 2 GB, troppo grande per WhatsApp');await D.fs.copyFile(p.path,dest)}
+      else{const L=await loadImage(p.path);const c=toCanvas(L.bmp,L.rot&&L.rot!==1?L.rot:0,2048);L.bmp.close();await D.fs.writeFile(dest,new Uint8Array(await (await canvasBlob(c,.85)).arrayBuffer()))}
+      out.push(dest)}catch(e){errs.push(baseName(p.path)+': '+errMsg(e))}}
+  if(!out.length){toast('Nessuna foto preparata: '+errs.slice(0,2).join(' · '));return}
+  try{await D.shell.showItemInFolder(out[0])}catch(e){D.shell.openPath(d).catch(()=>{})}
+  toast((out.length===1?'Foto pronta':out.length+' foto pronte')+': trascina'+(out.length===1?'la':'le')+' nella chat di WhatsApp'+(errs.length?' · non riuscite: '+errs.length:''));
+}
+$('fwa').onclick=()=>shareWA([LB()[V.open]]);
+$('bulkwa').onclick=()=>shareWA([...V.sel].map(id=>ST.photos.get(id)));
+$('fexp').onclick=()=>{const p=LB()[V.open];closeLb();openExport([p])};
+$('fdel').onclick=()=>$('fconfirm').hidden=false;$('fno').onclick=()=>$('fconfirm').hidden=true;
+$('fyes').onclick=()=>{const p=LB()[V.open];closeLb();upd(p,{hidden:true});toast('Tolta dalla fototeca')};
+
+/* ================= toolbar ================= */
+$('q').oninput=e=>{V.q=e.target.value;V.limit=240;if(['people','dups','bursts','map','clip'].includes(V.view))V.view='all';render()};
+$('q').onkeydown=e=>{if(e.key==='Enter'&&V.q.trim()){e.preventDefault();clipSearch(V.q)}};
+$('qclip').onclick=()=>clipSearch(V.q);
+$('bulkmvf').onclick=()=>{const ps=[...V.sel].map(id=>ST.photos.get(id)).filter(Boolean);if(!ps.length){toast('Seleziona prima qualche foto');return}openMove(ps)};
+$('fmvf').onclick=()=>{const p=LB()[V.open];if(p)openMove([p])};
+function folderList(){return memo('fold',()=>{const m=new Map();for(const p of ST.photos.values()){if(p.hidden||!p.path)continue;const d=dirName(p.path);m.set(d,(m.get(d)||0)+1)}return [...m]})}
+function openMove(ps){let dg=$('mvdlg');if(dg)dg.remove();dg=document.createElement('dialog');dg.id='mvdlg';dg.className='mvdlg';document.body.append(dg);
+  const h=document.createElement('h3');h.textContent=ps.length===1?'Sposta «'+(ps[0].name||'foto')+'»':'Sposta '+ps.length+' foto';
+  const p=document.createElement('p');p.className='note';p.textContent='Scrivi la cartella di destinazione o sceglila dall\'elenco. Se non esiste la creo. I file vengono spostati davvero sul PC (il RAW e il suo .xmp insieme alla foto); in Fototeca restano nomi, volti, stelle e album.';
+  const f=document.createElement('form');f.className='namer';const i=document.createElement('input');i.placeholder='per esempio E:\\Foto_Nikon\\Vacanze 2024';i.setAttribute('aria-label','Cartella di destinazione');i.autocomplete='off';
+  i.value=dirName(ps[0].path);const L=document.createElement('div');L.className='sugg';L.hidden=true;L.setAttribute('role','listbox');
+  const go=document.createElement('button');go.type='submit';go.className='btn primary';go.textContent='Sposta';
+  const no=document.createElement('button');no.type='button';no.className='btn';no.textContent='Annulla';no.onclick=()=>dg.close();
+  const show=()=>{const q=low(i.value.trim());const all=folderList();const it=all.filter(([d])=>!q||low(d).includes(q)).sort((a,b)=>(low(a[0]).startsWith(q)?0:1)-(low(b[0]).startsWith(q)?0:1)||b[1]-a[1]).slice(0,30);
+    L.replaceChildren();it.forEach(([d,n])=>{const o=document.createElement('button');o.type='button';o.setAttribute('role','option');o.textContent=d;const sm=document.createElement('small');sm.textContent=n+' foto';o.append(sm);
+      o.onmousedown=e=>e.preventDefault();o.onclick=()=>{i.value=d;L.hidden=true;i.focus()};L.append(o)});L.hidden=!it.length};
+  i.oninput=show;i.onfocus=()=>{i.select();show()};i.onblur=()=>setTimeout(()=>L.hidden=true,150);
+  f.onsubmit=async e=>{e.preventDefault();const d=expand(i.value.trim().replace(/[\\/]+$/,''));if(!d||!/[\\/]/.test(d)){toast('Scrivi il percorso completo della cartella');return}
+    if(low(d).startsWith(low(ST.root).replace(/[\\/]+$/,'')+SEP+'miniature')||low(d).startsWith(low(arch()))){toast('Scegli una cartella fuori dall\'archivio di Fototeca');return}
+    dg.close();await moveFiles(ps,d)};
+  f.append(i,go,no,L);dg.append(h,p,f);dg.showModal();i.focus()}
+async function moveFiles(ps,dir){if(RUN||BPRUN){toast('Aspetta che finisca il lavoro in corso');return}
+  BPRUN=true;let ok=0,same=0;const errs=[];
+  try{for(const [k,p] of ps.entries()){if(k%5===0){busy('Sposto '+(k+1)+' di '+ps.length+'…');await frame()}
+      if(low(dirName(p.path))===low(dir)){same++;continue}
+      try{if(!(await D.fs.exists(p.path)))throw new Error('file non trovato');const u={path:await mvFile(p.path,dir),keep:1};
+        if(p.raw&&await D.fs.exists(p.raw)){u.raw=await mvFile(p.raw,dir);const x=xmpPath(p.raw);if(await D.fs.exists(x).catch(()=>false))await mvFile(x,dir)}
+        else if(RAW.test(p.path)){const x=xmpPath(p.path);if(await D.fs.exists(x).catch(()=>false))await mvFile(x,dir)}
+        upd(p,u);ok++}catch(e){errs.push(baseName(p.path)+': '+errMsg(e))}
+      if(k%20===19)await flush()}
+    await flush()}finally{BPRUN=false}
+  render();if(V.open>=0)fillLb();
+  toast((ok?ok+' foto spostate in '+dir:'Nessuna foto spostata')+(same?' · '+same+' erano già lì':'')+(errs.length?' · non riuscite: '+errs.slice(0,2).join(' · '):''))}
+$('bulkexp').onclick=()=>{const ps=[...V.sel].map(id=>ST.photos.get(id)).filter(Boolean);if(!ps.length){toast('Seleziona prima qualche foto');return}openExport(ps)};
+$('bkgo').onclick=()=>checkBackup();
+try{const b=localStorage.getItem('ft-backup');if(b)$('bkin').value=b}catch(_){}
+$('sort').onchange=e=>{V.sort=e.target.value;try{localStorage.setItem('ft-sort',V.sort)}catch(_){}render()};
+try{const s=localStorage.getItem('ft-sort');if(['new','old','name','size'].includes(s)){V.sort=s;$('sort').value=s}}catch(_){}
+$('scanbtn').onclick=()=>{const s=$('scan');s.hidden=!s.hidden};
+$('sgo').onclick=()=>{if(RUN&&RUN.quiet){toast('È in corso il controllo automatico: attendi qualche istante');return}scan(false)};$('sstop').onclick=()=>{if(RUN)RUN.stop=true};
+$('impbtn').onclick=()=>$('file').click();$('file').onchange=e=>{importFiles(e.target.files);e.target.value=''};
+$('rootset').onclick=async()=>{const r=expand($('rootin').value.trim());if(!r)return;try{localStorage.setItem('ft-root',r)}catch(e){}await start(r)};
+$('more').onclick=()=>{V.limit+=240;render()};
+$('selbtn').onclick=()=>{V.selecting=!V.selecting;V.sel.clear();$('selbtn').textContent=V.selecting?'Fine selezione':'Seleziona';render()};
+$('bulkmove').onclick=()=>{const a=$('bulkalb').value;V.sel.forEach(id=>{const p=ST.photos.get(id);if(p)upd(p,{album:a})});toast(V.sel.size+' foto aggiornate');V.sel.clear();render()};
+$('bulkfav').onclick=()=>{V.sel.forEach(id=>{const p=ST.photos.get(id);if(p&&!p.fav)upd(p,{fav:true})});V.sel.clear();render()};
+$('bulkdel').onclick=()=>{if(V.sel.size)$('bulkconfirm').hidden=false};$('bulkno').onclick=()=>$('bulkconfirm').hidden=true;
+$('bulkyes').onclick=()=>{$('bulkconfirm').hidden=true;V.sel.forEach(id=>{const p=ST.photos.get(id);if(p)upd(p,{hidden:true})});toast(V.sel.size+' foto tolte');V.sel.clear();render()};
+window.addEventListener('beforeunload',()=>{if(ST.buf.length)flush()});
+
+/* ================= export ================= */
+function openExport(ps){
+  const el=$('exp');el.hidden=false;el.replaceChildren();window.scrollTo(0,0);
+  const today=new Date().toISOString().slice(0,10);
+  const h=document.createElement('h3');h.textContent='Esporta '+ps.length+(ps.length===1?' foto':' elementi');
+  const n=document.createElement('p');n.className='note';n.textContent='Crea copie in JPEG pronte da mandare, stampare o mettere su una chiavetta. Gli originali non vengono toccati. Dei RAW viene esportata l\'anteprima JPEG a piena risoluzione; i video vengono copiati così come sono.';
+  const row=document.createElement('div');row.className='row';
+  const sz=document.createElement('select');sz.className='sort';[['0','Dimensione originale'],['3000','Grande (3000 px)'],['2048','Media (2048 px, ideale per WhatsApp e web)'],['1080','Piccola (1080 px)']].forEach(([v,t])=>sz.add(new Option(t,v)));sz.value='2048';
+  const qu=document.createElement('select');qu.className='sort';[['.92','Qualità alta'],['.85','Qualità buona'],['.75','File leggeri']].forEach(([v,t])=>qu.add(new Option(t,v)));
+  row.append(sz,qu);
+  const dir=document.createElement('input');dir.type='text';dir.value=join(ST.root,'Esportate',today);dir.setAttribute('aria-label','Cartella di destinazione');
+  const act=document.createElement('div');act.className='row';const pr=document.createElement('span');pr.className='progress';
+  const go=document.createElement('button');go.className='btn primary';go.type='button';go.textContent='Esporta';
+  const no=document.createElement('button');no.className='btn';no.type='button';no.textContent='Chiudi';no.onclick=()=>el.hidden=true;
+  go.onclick=async()=>{go.disabled=true;const d=dir.value.trim();await mk(d);const max=+sz.value,q=+qu.value;let ok=0;const errs=[];
+    for(const [i,p] of ps.entries()){pr.textContent='Esporto '+(i+1)+' di '+ps.length+'…';
+      try{let name=baseName(p.path);if(p.type!=='video')name=name.replace(/\.[^.]+$/,'.jpg');let dest=join(d,name),k=1;while(await D.fs.exists(dest))dest=join(d,name.replace(/(\.[^.]+)$/,'-'+(k++)+'$1'));
+        if(p.type==='video'||(!max&&/\.jpe?g$/i.test(p.path)))await D.fs.copyFile(p.path,dest);
+        else{const L=await loadImage(p.path);const c=toCanvas(L.bmp,L.rot&&L.rot!==1?L.rot:0,max||100000);L.bmp.close();await D.fs.writeFile(dest,new Uint8Array(await (await canvasBlob(c,q)).arrayBuffer()))}
+        ok++}catch(e){errs.push(baseName(p.path)+': '+errMsg(e))}}
+    pr.textContent=ok+' esportate in '+d+(errs.length?' · non riuscite: '+errs.slice(0,3).join(', '):'');go.disabled=false;
+    const op=document.createElement('button');op.className='btn';op.type='button';op.textContent='Apri la cartella';op.onclick=()=>D.shell.openPath(d).catch(e=>toast(errMsg(e)));act.append(op)};
+  act.append(go,no,pr);el.append(h,n,row,dir,act);
+}
+
+/* ================= backup check ================= */
+async function checkBackup(){
+  const root=expand($('bkin').value.trim());const pr=$('bkprog'),res=$('bkres');res.replaceChildren();
+  if(!root){toast('Scrivi la cartella del backup');return}
+  if(!(await D.fs.exists(root).catch(()=>false))){pr.textContent='Cartella non trovata: '+root;return}
+  try{localStorage.setItem('ft-backup',$('bkin').value.trim())}catch(_){}
+  RUN={stop:false};const idx=new Map();let nf=0;
+  const walkB=async(dir,d)=>{if(d>14||RUN.stop)return;let ents;try{ents=await D.fs.readdir(dir)}catch(e){return}
+    for(const e of ents){const p=join(dir,e.name);if(e.isDirectory){if(!e.name.startsWith('$')&&low(e.name)!=='system volume information')await walkB(p,d+1)}
+      else if(e.isFile&&(IMG.test(e.name)||RAW.test(e.name)||VID.test(e.name))){idx.set(low(e.name),(idx.get(low(e.name))||[]).concat(p));if(++nf%500===0)pr.textContent='Leggo il backup… '+nf+' file'}}};
+  pr.textContent='Leggo il backup…';await walkB(root,0);
+  const files=[];for(const p of visible()){files.push(p.path);if(p.raw)files.push(p.raw)}
+  const miss=[];let ok=0,i=0;
+  for(const f of files){if(++i%300===0){pr.textContent='Confronto '+i+' di '+files.length+'…';await tick()}
+    const cand=idx.get(low(baseName(f)));if(!cand){miss.push(f);continue}
+    let st;try{st=await D.fs.stat(f)}catch(e){continue}
+    let found=false;for(const c of cand){try{if((await D.fs.stat(c)).size===st.size){found=true;break}}catch(e){}}if(found)ok++;else miss.push(f)}
+  RUN=null;let bytes=0;for(const f of miss.slice(0,20000)){try{bytes+=(await D.fs.stat(f)).size}catch(e){}}
+  pr.textContent=miss.length?ok+' file su '+files.length+' sono nel backup. Ne mancano '+miss.length+' ('+fmtBytes(bytes)+').':'Tutto a posto: tutti i '+files.length+' file dell\'archivio sono nel backup.';
+  if(!miss.length)return;
+  const list=document.createElement('button');list.className='btn';list.type='button';list.textContent='Salva l\'elenco dei mancanti';
+  list.onclick=async()=>{const f=join(ST.root,'backup-mancanti-'+new Date().toISOString().slice(0,10)+'.txt');await D.fs.writeFile(f,miss.join('\r\n'),'utf8');toast('Elenco salvato in '+f);D.shell.showItemInFolder(f).catch(()=>{})};
+  const cp=document.createElement('button');cp.className='btn primary';cp.type='button';cp.textContent='Copia i mancanti nel backup';
+  cp.onclick=async()=>{if(!cp.dataset.ok){cp.dataset.ok=1;cp.textContent='Confermi? Copio '+miss.length+' file ('+fmtBytes(bytes)+') in '+root+', con le stesse cartelle';return}
+    cp.disabled=true;let k=0;const errs=[];for(const f of miss){k++;pr.textContent='Copio '+k+' di '+miss.length+'…';
+      try{const rel=f.replace(/^[A-Za-z]:[\\/]/,'').replace(/^[\\/]+/,'');const dest=join(root,rel);if(await D.fs.exists(dest)){errs.push(baseName(f)+': esiste già un file diverso con lo stesso nome');continue}await mk(dirName(dest));await D.fs.copyFile(f,dest)}catch(e){errs.push(baseName(f)+': '+errMsg(e))}}
+    pr.textContent='Copiati '+(miss.length-errs.length)+' file.'+(errs.length?' Non copiati: '+errs.length+' ('+errs.slice(0,3).join(' · ')+')':'')};
+  res.append(list,cp);
+}
+
+/* ================= migration from the old online archive ================= */
+async function checkMigration(){
+  const box=$('migr');box.hidden=true;if(!odb||ST.meta.migrated==='cleared')return;
+  let n=0;try{const s=await odb.collection('photos').limit(1).get();n=s.docs.length}catch(e){return}
+  if(!n){if(ST.meta.migrated){ST.meta.migrated='cleared';saveMeta()}return}
+  box.hidden=false;box.replaceChildren();
+  const h=document.createElement('h3');const p=document.createElement('p');p.className='note';const row=document.createElement('div');row.className='row';const pr=document.createElement('span');pr.className='progress';
+  if(!ST.meta.migrated){h.textContent='Porta qui l\'archivio online';p.textContent='Nel vecchio archivio online ci sono le foto della prima scansione, con album, volti e persone. Copiandoli qui non devi rifare la scansione.';
+    const b=document.createElement('button');b.className='btn primary';b.type='button';b.textContent='Copia sul PC';b.onclick=()=>{b.disabled=true;migrate(pr)};row.append(b,pr)}
+  else{h.textContent='Archivio online copiato';p.textContent='Tutto è stato copiato sul PC. Ora puoi svuotare il vecchio archivio online: qui non cambia nulla.';
+    const b=document.createElement('button');b.className='btn danger';b.type='button';b.textContent='Svuota archivio online';
+    b.onclick=()=>{if(b.dataset.ok){b.disabled=true;clearOnline(pr)}else{b.dataset.ok=1;b.textContent='Confermi? Cancello le schede online (la copia sul PC resta)'}};row.append(b,pr)}
+  box.append(h,p,row);
+}
+async function migrate(pr){
+  try{
+    pr.textContent='Leggo le foto online…';const ph=(await odb.collection('photos').get()).docs.map(d=>({id:d.id,...d.data()}));
+    pr.textContent='Leggo i volti online…';const fc=(await odb.collection('faces').get()).docs.map(d=>({id:d.id,...d.data()}));
+    const pe=(await odb.collection('people').get()).docs.map(d=>({id:d.id,name:d.data().name}));
+    const al=await odb.doc('meta/albums').get().catch(()=>null);
+    ST.people=[...ST.people,...pe.filter(x=>x.name&&!ST.people.some(y=>y.id===x.id))];await savePeople();
+    if(al&&al.exists)ST.meta.albums=[...new Set([...(ST.meta.albums||[]),...(al.data().names||[])])];
+    const byP=new Map();fc.forEach(f=>{if(!byP.has(f.photoId))byP.set(f.photoId,[]);byP.get(f.photoId).push(f)});
+    let idb=null;try{idb=await new Promise(r=>{const q=indexedDB.open('fototeca',1);q.onupgradeneeded=()=>q.result.createObjectStore('t');q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)})}catch(e){}
+    const iget=k=>new Promise(r=>{if(!idb)return r(null);try{const q=idb.transaction('t').objectStore('t').get(k);q.onsuccess=()=>r(q.result||null);q.onerror=()=>r(null)}catch(e){r(null)}});
+    let i=0;
+    for(const o of ph){i++;if(i%25===0){pr.textContent='Copio '+i+' di '+ph.length+'…';await tick()}
+      if(!o.local||!o.path)continue;const id=hashId(low(o.path));const ex=ST.photos.get(id);
+      const fs=(byP.get(o.id)||[]).filter(f=>f.d&&f.box&&f.box[2]>=.035).sort((a,b)=>b.box[2]-a.box[2]).slice(0,12);
+      const rec={id,path:o.path,raw:o.raw||'',name:o.name||baseName(o.path),size:o.size||0,type:o.type||'',w:o.w||0,h:o.h||0,taken:o.taken||0,mtime:o.mtime||0,cam:o.cam||{},
+        album:o.album||'',tags:o.tags||[],fav:!!o.fav,createdAt:o.createdAt||Date.now(),facesDone:!!o.facesDone,f:fs.map(f=>({b:f.box,d:q128(f.d),p:f.person||''}))};
+      if(o.hidden)rec.hidden=true;
+      if(ex){upd(ex,{album:ex.album||rec.album,tags:[...new Set([...(ex.tags||[]),...rec.tags])],fav:ex.fav||rec.fav})}else addPhoto(rec);
+      const tb=await iget(o.id);if(tb)await writeBlob(thumbPath(id),tb);
+      if(fs.length){const sp=document.createElement('canvas');sp.width=64*fs.length;sp.height=64;const x=sp.getContext('2d');
+        for(const [k,f] of fs.entries()){try{const im=new Image();im.src=f.thumb;await im.decode();x.drawImage(im,k*64,0,64,64)}catch(e){}}
+        await writeBlob(spritePath(id),await canvasBlob(sp,.8))}
+    }
+    ST.meta.migrated=true;await saveMeta();await compact();pr.textContent='';toast(ph.length+' foto copiate sul PC');checkMigration();render();
+  }catch(e){pr.textContent='Copia non riuscita: '+errMsg(e)}
+}
+async function clearOnline(pr){
+  try{for(const col of ['faces','photos','people']){const docs=(await odb.collection(col).get()).docs;let k=0;
+      for(const d of docs){await odb.collection(col).doc(d.id).delete();if(++k%50===0)pr.textContent='Svuoto '+col+': '+k+' di '+docs.length+'…'}}
+    await odb.doc('meta/albums').delete().catch(()=>{});ST.meta.migrated='cleared';await saveMeta();toast('Archivio online svuotato');$('migr').hidden=true}
+  catch(e){pr.textContent='Interrotto: '+errMsg(e)+'. Puoi riprovare.'}
+}
+
+/* ================= boot ================= */
+function drawIcon(){const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');
+  x.fillStyle='#0f6e64';x.beginPath();x.roundRect(8,8,240,240,54);x.fill();x.fillStyle='#dcefeb';x.beginPath();x.roundRect(44,82,168,118,22);x.fill();x.fillRect(96,62,64,30);
+  x.fillStyle='#0f6e64';x.beginPath();x.arc(128,141,40,0,7);x.fill();x.fillStyle='#4fc1b3';x.beginPath();x.arc(128,141,24,0,7);x.fill();x.fillStyle='#fff';x.beginPath();x.arc(118,131,7,0,7);x.fill();return c.toDataURL('image/png')}
+function showMsg(t,m,btns){const e=$('empty');e.hidden=false;e.replaceChildren();const s=document.createElement('strong');s.textContent=t;e.append(s,m);
+  if(btns){const r=document.createElement('div');r.className='row';btns.forEach(b=>r.append(b));e.append(r)}}
+function mkBtn(t,fn,cls){const b=document.createElement('button');b.type='button';b.className='btn '+(cls||'primary');b.textContent=t;b.onclick=fn;return b}
+async function defaultRoot(){let r='';try{r=localStorage.getItem('ft-root')||''}catch(e){}if(r)return r;
+  if(SEP==='\\'&&await D.fs.exists('E:\\').catch(()=>false))return 'E:\\Fototeca';return join(HOME,'Pictures','Fototeca')}
+async function start(root){
+  showMsg('Apro l\'archivio…','Cartella: '+root);ST.root='';
+  try{await stOpen(root)}catch(e){showMsg('Non riesco ad aprire l\'archivio',errMsg(e));return}
+  $('rootlbl').textContent=root;$('rootin').value=root;
+  let saved='';try{saved=localStorage.getItem('ft-dirs')||''}catch(e){}
+  if(!$('sdirs').value){if(saved)$('sdirs').value=saved;else{const c=['E:\\Foto_Nikon','E:\\DCIM',join(HOME,'Pictures'),join(HOME,'OneDrive','Immagini')],ok=[];
+    for(const p of c)if(await D.fs.exists(p).catch(()=>false))ok.push(p);$('sdirs').value=ok.join('\n')}}
+  if(ST.meta.fixIgnored!==1&&(ST.meta.ign||[]).length){render();busy('Rimetto a posto i volti ignorati…');await frame();const n=await reapplyIgnored();ST.meta.fixIgnored=1;await saveMeta();toast(n?n+' volti che avevi ignorato erano tornati per errore: di nuovo ignorati':'Volti ignorati già a posto')}
+  if(ST.meta.fixAnimals!==1){const n=repairAnimals();ST.meta.fixAnimals=1;await saveMeta();await flush();if(n)toast(n+' persone erano state scambiate per animali: sistemate')}
+  if((ST.meta.fixFaces||0)<2){const r=repairFaces();ST.meta.fixFaces=2;await saveMeta();await flush();if(r.dup||r.one)toast('Sistemati '+r.dup+' volti doppi e '+r.one+' persone segnate due volte nella stessa foto')}
+  render();checkMigration();renderBP();
+  let last=null;try{last=JSON.parse(await D.fs.readFile(arch('stato.json'),'utf8'))}catch(e){}
+  setInterval(saveCrumb,20000);saveCrumb();
+  if((last&&last.job)||ST.meta.fixMoves!==1){try{const n=await repairMoves();if(n)toast(n+' foto spostate prima dell\'interruzione: ritrovate')}catch(e){}}
+  if(!last||last.job)safeStart(last);else startJobs();
+}
+function startJobs(){clearInterval(AUTO);setTimeout(autoCheck,90000);AUTO=setInterval(autoCheck,12*60000);clearInterval(CAM.t);CAM.t=setInterval(camCheck,20000);setTimeout(camCheck,8000)}
+function safeStart(last){let box=$('safebox');if(!box){box=document.createElement('section');box.className='card';box.id='safebox';$('migr').after(box)}
+  box.hidden=false;box.replaceChildren();const h=document.createElement('h3');h.textContent=last?'Fototeca si è chiusa mentre lavorava':'Lavori automatici in pausa';
+  const p=document.createElement('p');p.className='note';p.textContent=last?('L\'ultima cosa che stava facendo'+(last.at?' (alle '+new Date(last.at).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})+')':'')+': «'+last.job+'». Per sicurezza il controllo delle cartelle, il riordino per persona e la scheda della fotocamera sono in pausa. Puoi usare l\'app normalmente.'):'Prima apertura con questa versione: il controllo delle cartelle, il riordino per persona e la scheda della fotocamera partono solo quando lo dici tu.';
+  const r=document.createElement('div');r.className='row';const go=document.createElement('button');go.type='button';go.className='btn primary';go.textContent='Riprendi i lavori automatici';go.onclick=()=>{box.hidden=true;startJobs();toast('Lavori automatici ripresi')};
+  const cam=document.createElement('button');cam.type='button';cam.className='btn';cam.textContent='Solo la scheda della fotocamera';cam.onclick=()=>{box.hidden=true;clearInterval(CAM.t);CAM.t=setInterval(camCheck,20000);camCheck();toast('Collega la scheda: la cerco ogni 20 secondi')};
+  const no=document.createElement('button');no.type='button';no.className='btn';no.textContent='Lasciali in pausa';no.onclick=()=>box.hidden=true;
+  r.append(go,cam,no);box.append(h,p,r)}
+async function boot(){
+  if(!D||!D.fs){
+    const st=D&&D.install?await D.install.state().catch(()=>'unavailable'):'unavailable';
+    $('scanbtn').hidden=$('selbtn').hidden=true;
+    if(st==='available')showMsg('Fototeca funziona come app sul PC','Le foto e l\'archivio restano sul tuo computer, quindi Fototeca va installata come app.',[mkBtn('Installa come app',()=>D.install.request().catch(e=>toast(errMsg(e))))]);
+    else if(st==='installed')showMsg('Apri l\'app Fototeca','Fototeca è installata su questo computer: aprila dal menu Start. Lì vedi il tuo archivio.');
+    else showMsg('Fototeca funziona come app sul PC','Apri questa pagina nell\'app Claude desktop e scegli “Installa come app” dal menu dell\'artifact.');
+    return}
+  D.app.dock.setIcon(drawIcon()).catch(()=>{});
+  try{SEP=(await D.os.platform())==='win32'?'\\':'/'}catch(e){}
+  const go=async()=>{try{HOME=await D.os.homedir()}catch(e){showMsg('Accesso ai file negato','Senza accesso ai file Fototeca non può leggere le foto.',[mkBtn('Gestisci permessi',()=>D.permissions.manage().catch(()=>{}))]);return}
+    await start(await defaultRoot())};
+  const st=await D.permissions.state('full-access').catch(()=>'unavailable');
+  if(st==='granted')go();
+  else if(st==='denied')showMsg('Accesso ai file negato','Fototeca ha bisogno di leggere le cartelle delle foto e di salvare l\'archivio sul PC.',[mkBtn('Gestisci permessi',()=>D.permissions.manage().catch(()=>{}))]);
+  else if(st==='prompt')showMsg('Benvenuto in Fototeca','Per leggere le foto e salvare l\'archivio sul PC, Fototeca ti chiederà l\'accesso ai file.',[mkBtn('Apri il mio archivio',async()=>{const r=await D.permissions.request(['full-access']).catch(()=>({}));if(r['full-access']==='granted')go();else boot()})]);
+  else showMsg('Accesso ai file non disponibile','Il permesso di accesso ai file non è disponibile in questa finestra. Riprova tra poco o riapri l\'app.',[mkBtn('Riprova',boot)]);
+}
+(async()=>{
+  if(!window.claude?.use){showMsg('Apri Fototeca dall\'app Claude','Questa pagina funziona dentro l\'app Claude desktop.');return}
+  const [dk,d]=await Promise.all([claude.use('desktop'),claude.use('db')]);D=dk;odb=d;await boot();
+})();
+}
+</script>
+</body></html>

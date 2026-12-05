@@ -1,0 +1,75 @@
+{
+  "name": "fototeca",
+  "productName": "Fototeca",
+  "version": "1.0.0",
+  "description": "Archivio di foto sul PC con riconoscimento dei volti, tutto in locale",
+  "main": "main.js",
+  "license": "AGPL-3.0-or-later",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis --x64",
+    "release": "electron-builder --win nsis --x64 --publish always"
+  },
+  "dependencies": {
+    "electron-updater": "6.8.12"
+  },
+  "devDependencies": {
+    "electron": "45.4.1",
+    "electron-builder": "26.18.1"
+  },
+  "build": {
+    "appId": "it.fototeca.app",
+    "productName": "Fototeca",
+    "copyright": "© Antonio Fulciniti · AGPL-3.0-or-later",
+    "files": [
+      "main.js",
+      "preload.js",
+      "app/**/*",
+      "package.json",
+      "LICENSE"
+    ],
+    "asar": true,
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "signExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Fototeca",
+      "artifactName": "Fototeca-Setup-${version}.exe",
+      "language": "1040",
+      "deleteAppDataOnUninstall": false
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "sirlosc",
+        "repo": "fototeca",
+        "releaseType": "release"
+      }
+    ]
+  },
+  "author": "Antonio Fulciniti",
+  "copyright": "© Antonio Fulciniti",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/sirlosc/fototeca.git"
+  }
+}
