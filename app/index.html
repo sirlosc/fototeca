@@ -45,7 +45,7 @@ button{cursor:pointer}
 .chip[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);font-weight:600}
 .chip .n{font:400 .78rem var(--f-mono);color:var(--muted)}
 .chip .new{background:var(--accent);color:var(--accent-fg);border-radius:999px;padding:0 7px;font-size:.75rem}
-.newalb{display:flex;gap:6px;margin-top:8px}
+.newalb{display:flex;gap:6px;margin:2px 0 6px}
 .newalb input{flex:1;min-width:0;padding:6px 8px;border:1px solid var(--line);border-radius:7px;background:var(--surface)}
 .main{min-width:0;display:flex;flex-direction:column;gap:16px}
 .head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px}
@@ -141,6 +141,7 @@ button{cursor:pointer}
 .credits-link:hover{text-decoration:underline}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:8px;font-weight:500;z-index:40;max-width:calc(100% - 32px)}
 .bulk{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;border-radius:10px;background:var(--accent-soft)}
+.bulk.sticky,#bulk{position:sticky;top:calc(var(--barh,68px) + 6px);z-index:4;box-shadow:0 6px 18px rgba(0,0,0,.25)}
 .bulk select{padding:7px;border-radius:7px;border:1px solid var(--line);background:var(--surface)}
 .lb{position:fixed;inset:0;z-index:30;background:var(--shade);display:grid;grid-template-columns:minmax(0,1fr) 320px}
 .stage{position:relative;display:grid;place-items:center;padding:16px 56px;min-height:0}
@@ -218,14 +219,20 @@ button{cursor:pointer}
 
     <div class="bulk" id="bulk" hidden>
       <b id="selcount">0 selezionate</b>
+      <button class="btn" id="bulkall" type="button">Seleziona tutte</button>
+      <button class="btn" id="bulknone" type="button">Deseleziona</button>
       <select id="bulkalb" aria-label="Sposta in album"></select>
+      <input id="bulknewalb" type="text" placeholder="oppure nuovo album…" aria-label="Nome di un nuovo album" style="padding:8px 10px;border:1px solid var(--line);border-radius:7px;background:var(--surface);width:170px">
       <button class="btn" id="bulkmove" type="button">Metti nell'album</button>
       <button class="btn" id="bulkfav" type="button">★ Preferite</button>
       <button class="btn primary" id="bulkwa" type="button">Condividi su WhatsApp</button>
       <button class="btn" id="bulkmvf" type="button">Sposta i file…</button>
+      <button class="btn" id="bulkcpf" type="button">Copia i file…</button>
       <button class="btn" id="bulkexp" type="button">Esporta…</button>
       <button class="btn danger" id="bulkdel" type="button">Togli dalla fototeca</button>
       <span id="bulkconfirm" hidden>I file restano sul PC. Procedo? <button class="btn danger" id="bulkyes" type="button">Sì</button> <button class="btn" id="bulkno" type="button">Annulla</button></span>
+      <button class="btn danger" id="bulktrash" type="button">Elimina (Cestino)</button>
+      <span id="trashconfirm" hidden><span id="trashtxt"></span> <button class="btn danger" id="trashyes" type="button">Sì, elimina</button> <button class="btn" id="trashno" type="button">Annulla</button></span>
     </div>
     <div id="memo" hidden></div>
     <section class="card" id="exp" hidden></section>
@@ -1021,7 +1028,7 @@ function renderBoard(el,B){
   if(B.groups){const sm=document.createElement('p');sm.className='note';sm.textContent=B.summary(B.groups);top.append(sm)}
   el.append(top);
   if(!B.groups||!B.groups.length)return;
-  const bar=document.createElement('div');bar.className='bulk';bar.style.cssText='position:sticky;top:68px;z-index:4';
+  const bar=document.createElement('div');bar.className='bulk';bar.classList.add('sticky');
   const cnt=document.createElement('b');cnt.id='bcount';cnt.textContent=boardCount(B);
   const mk_=(t,fn,cls)=>{const b=document.createElement('button');b.className='btn '+(cls||'');b.type='button';b.textContent=t;b.onclick=fn;return b};
   const selAll=near=>{if(B===BOARDS.dups&&!near&&!B.groups.some(g=>g.exact)){toast('Non ci sono copie identiche da selezionare');return}
@@ -1098,6 +1105,10 @@ function renderRail(vis,pp,unknown){
     chip('RAW','raw',C.raw));
   if(vids)r.append(chip('▶ Video','video',vids));
   r.append(chip('Senza album','none',C.none));
+  r.append(h('Album'));
+  const f=document.createElement('form');f.className='newalb';f.innerHTML='<input placeholder="+ Nuovo album" aria-label="Nome nuovo album"><button class="btn" type="submit">Crea</button>';
+  f.onsubmit=e=>{e.preventDefault();const v=f.querySelector('input').value.trim();if(!v)return;newAlbum(v);V.view='a:'+v;render();toast('Album «'+v+'» creato'+(V.selecting?'':': premi Seleziona per metterci delle foto'))};r.append(f);
+  albumNames(vis).forEach(a=>r.append(chip(a,'a:'+a,C.alb.get(a)||0)));
   r.append(h('Da sistemare'),chip('Doppioni','dups',BOARDS.dups.groups?BOARDS.dups.groups.length:'',!!(BOARDS.dups.groups&&BOARDS.dups.groups.length)),
     chip('Raffiche','bursts',BOARDS.bursts.groups?BOARDS.bursts.groups.length:''),chip('Mosse o sfocate','blur',blur));
   const rs=[5,4,3].map(n=>[n,C.r[n]]).filter(x=>x[1]);const ls=Object.keys(LCOL).map(k=>[k,C.l[k]||0]).filter(x=>x[1]);
@@ -1115,9 +1126,6 @@ function renderRail(vis,pp,unknown){
     if(pls.size>12&&!V.allPlaces){const b=document.createElement('button');b.type='button';b.className='chip';b.textContent='Tutti i luoghi…';b.onclick=()=>{V.allPlaces=true;render()};r.append(b)}}
   const ys=memo('ys',()=>{const ys=new Map();vis.forEach(p=>{const y=yearOf(p);if(y)ys.set(y,(ys.get(y)||0)+1)});return ys});
   if(ys.size){r.append(h('Anni'));[...ys.keys()].sort((a,b)=>b-a).forEach(y=>r.append(chip(String(y),'y:'+y,ys.get(y))))}
-  r.append(h('Album'));albumNames(vis).forEach(a=>r.append(chip(a,'a:'+a,C.alb.get(a)||0)));
-  const f=document.createElement('form');f.className='newalb';f.innerHTML='<input placeholder="Nuovo album" aria-label="Nome nuovo album"><button class="btn" type="submit">+</button>';
-  f.onsubmit=e=>{e.preventDefault();const v=f.querySelector('input').value.trim();if(!v)return;if(!ST.meta.albums.includes(v)){ST.meta.albums.push(v);saveMeta()}V.view='a:'+v;render()};r.append(f);
   const cr=document.createElement('button');cr.type='button';cr.className='credits-link';cr.textContent='Fototeca · di Antonio Fulciniti · Crediti';cr.onclick=openCredits;r.append(cr);
   const dl=$('pnames');dl.replaceChildren();ST.people.forEach(p=>dl.append(new Option(p.name)));
 }
@@ -1159,6 +1167,7 @@ async function openCredits(){let dg=$('crdlg');if(dg)dg.remove();dg=document.cre
     up.onclick=async()=>{up.disabled=true;up.textContent='Controllo…';try{const v=await D.app.checkUpdates();up.textContent=v&&v!==ver?'Trovata la '+v+': la scarico, poi ti chiedo di riavviare':'Hai già l\'ultima versione'}catch(e){up.textContent='Controllo non riuscito (sei online?)'}};r.append(up)}
   const cl=document.createElement('button');cl.type='button';cl.className='btn primary';cl.textContent='Chiudi';cl.onclick=()=>dg.close();r.append(src,cl);
   h.className='credits-title';dg.append(h,by,ul,r,lk);dg.showModal();cl.focus()}
+function newAlbum(v){if(!ST.meta.albums.includes(v)){ST.meta.albums.push(v);saveMeta()}}
 function albumOptions(sel,current){sel.replaceChildren();sel.add(new Option('— Nessun album —',''));albumNames(memo('vis',visible)).forEach(a=>sel.add(new Option(a,a)));sel.value=current||''}
 /* name box with our own list of people already named (the browser list does not open inside the app) */
 function namer(ph,btn,fn,kind){const f=document.createElement('form');f.className='namer';const i=document.createElement('input');i.placeholder=ph;i.setAttribute('aria-label',ph);i.autocomplete='off';
@@ -1253,7 +1262,7 @@ function renderPbar(pid){
     fw.append(fe)});
   el.append(t,tr);
   if(V.fpick){const sel=()=>order.filter(f=>V.fsel.has(f.p.id+'|'+f.i));
-    const box=document.createElement('div');box.className='bulk';box.style.cssText='position:sticky;top:68px;z-index:4';
+    const box=document.createElement('div');box.className='bulk';box.classList.add('sticky');
     const mv=namer('Sono di un\'altra persona: scrivi il nome','Sposta',v=>{const s=sel();if(!s.length){toast('Seleziona prima qualche volto');return}V.fsel=new Set();V.fpick=false;moveFaces(s.map(f=>[f.p,f.i]),v,K,pid)},KS[K].kind);
     mv.style.flex='1 1 320px';
     box.append(cnt,mv,mkB('Non sono '+per.name,()=>{const s=sel();s.forEach(f=>rejectFace(f.p,f.i,pid,K));V.fsel=new Set();toast(s.length+' volti tolti da '+per.name);render()},'danger'),mkB('Deseleziona',()=>{V.fsel=new Set();render()}));
@@ -1340,7 +1349,7 @@ function render(){
     const bd=p.type==='video'?'▶ '+(p.dur?fmtDur(p.dur):'video'):(p.raw?'RAW+JPG':RAW.test(p.path)?'RAW':'');
     if(bd){const b=document.createElement('span');b.className='badge';b.textContent=bd;t.append(b)}
     if(p.r||p.l){const b=document.createElement('span');b.className='rbadge';b.textContent=p.r?'★'+p.r:'';if(p.l)b.style.borderLeft='8px solid '+LCOL[p.l];t.append(b)}
-    const open=()=>{if(V.selecting)toggleSel(p.id);else openLb(i)};t.onclick=open;t.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}};
+    const open=e=>{if(V.selecting){if(e&&e.shiftKey&&V.lastSel!=null){const a=Math.min(V.lastSel,i),b=Math.max(V.lastSel,i);for(let k=a;k<=b;k++)V.sel.add(l[k].id);V.lastSel=i;render()}else{V.lastSel=i;toggleSel(p.id)}}else openLb(i)};t.onclick=open;t.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}};
     const f=document.createElement('button');f.type='button';f.className='fav'+(p.fav?' on':'');f.textContent=p.fav?'★':'☆';f.setAttribute('aria-label',p.fav?'Togli dai preferiti':'Aggiungi ai preferiti');
     f.onclick=e=>{e.stopPropagation();upd(p,{fav:!p.fav})};t.append(f);
     if(V.selecting){const c=document.createElement('input');c.type='checkbox';c.className='sel';c.checked=V.sel.has(p.id);c.setAttribute('aria-label','Seleziona');c.onclick=e=>{e.stopPropagation();toggleSel(p.id)};t.append(c)}
@@ -1434,14 +1443,22 @@ $('q').oninput=e=>{V.q=e.target.value;V.limit=240;if(['people','dups','bursts','
 $('q').onkeydown=e=>{if(e.key==='Enter'&&V.q.trim()){e.preventDefault();clipSearch(V.q)}};
 $('qclip').onclick=()=>clipSearch(V.q);
 $('bulkmvf').onclick=()=>{const ps=[...V.sel].map(id=>ST.photos.get(id)).filter(Boolean);if(!ps.length){toast('Seleziona prima qualche foto');return}openMove(ps)};
+$('bulkcpf').onclick=()=>{const ps=[...V.sel].map(id=>ST.photos.get(id)).filter(Boolean);if(!ps.length){toast('Seleziona prima qualche foto');return}openMove(ps,true)};
+{const hb=document.querySelector('.bar');if(hb&&window.ResizeObserver){const ro_bar=new ResizeObserver(()=>document.documentElement.style.setProperty('--barh',hb.offsetHeight+'px'));ro_bar.observe(hb)}}
+$('bulkall').onclick=()=>{V.list.forEach(p=>V.sel.add(p.id));render();toast(V.sel.size+' foto selezionate'+(V.list.length>V.limit?' (anche quelle non ancora mostrate)':''))};
+$('bulknone').onclick=()=>{V.sel.clear();V.lastSel=null;render()};
+$('bulktrash').onclick=()=>{const ps=[...V.sel].map(id=>ST.photos.get(id)).filter(Boolean);if(!ps.length){toast('Seleziona prima qualche foto');return}
+  const b=ps.reduce((s,p)=>s+(p.size||0),0);$('trashtxt').textContent='Sposto '+ps.length+' foto ('+fmtBytes(b)+') nel Cestino di Windows, con i RAW collegati. Le recuperi da lì.';$('trashconfirm').hidden=false};
+$('trashno').onclick=()=>$('trashconfirm').hidden=true;
+$('trashyes').onclick=()=>{$('trashconfirm').hidden=true;trashFiles([...V.sel].map(id=>ST.photos.get(id)).filter(Boolean))};
 $('fmvf').onclick=()=>{const p=LB()[V.open];if(p)openMove([p])};
 function folderList(){return memo('fold',()=>{const m=new Map();for(const p of ST.photos.values()){if(p.hidden||!p.path)continue;const d=dirName(p.path);m.set(d,(m.get(d)||0)+1)}return [...m]})}
-function openMove(ps){let dg=$('mvdlg');if(dg)dg.remove();dg=document.createElement('dialog');dg.id='mvdlg';dg.className='mvdlg';document.body.append(dg);
-  const h=document.createElement('h3');h.textContent=ps.length===1?'Sposta «'+(ps[0].name||'foto')+'»':'Sposta '+ps.length+' foto';
-  const p=document.createElement('p');p.className='note';p.textContent='Scrivi la cartella di destinazione o sceglila dall\'elenco. Se non esiste la creo. I file vengono spostati davvero sul PC (il RAW e il suo .xmp insieme alla foto); in Fototeca restano nomi, volti, stelle e album.';
+function openMove(ps,copy){let dg=$('mvdlg');if(dg)dg.remove();dg=document.createElement('dialog');dg.id='mvdlg';dg.className='mvdlg';document.body.append(dg);
+  const h=document.createElement('h3');const vb=copy?'Copia':'Sposta';h.textContent=ps.length===1?vb+' «'+(ps[0].name||'foto')+'»':vb+' '+ps.length+' foto';
+  const p=document.createElement('p');p.className='note';p.textContent=copy?'Scrivi la cartella di destinazione, anche una chiavetta o un altro disco. Se non esiste la creo. Copio gli originali (il RAW e il suo .xmp insieme alla foto); quelli in archivio restano dove sono e le copie non entrano in Fototeca.':'Scrivi la cartella di destinazione o sceglila dall\'elenco. Se non esiste la creo. I file vengono spostati davvero sul PC (il RAW e il suo .xmp insieme alla foto); in Fototeca restano nomi, volti, stelle e album.';
   const f=document.createElement('form');f.className='namer';const i=document.createElement('input');i.placeholder='per esempio E:\\Foto_Nikon\\Vacanze 2024';i.setAttribute('aria-label','Cartella di destinazione');i.autocomplete='off';
   i.value=dirName(ps[0].path);const L=document.createElement('div');L.className='sugg';L.hidden=true;L.setAttribute('role','listbox');
-  const go=document.createElement('button');go.type='submit';go.className='btn primary';go.textContent='Sposta';
+  const go=document.createElement('button');go.type='submit';go.className='btn primary';go.textContent=vb;
   const no=document.createElement('button');no.type='button';no.className='btn';no.textContent='Annulla';no.onclick=()=>dg.close();
   const show=()=>{const q=low(i.value.trim());const all=folderList();const it=all.filter(([d])=>!q||low(d).includes(q)).sort((a,b)=>(low(a[0]).startsWith(q)?0:1)-(low(b[0]).startsWith(q)?0:1)||b[1]-a[1]).slice(0,30);
     L.replaceChildren();it.forEach(([d,n])=>{const o=document.createElement('button');o.type='button';o.setAttribute('role','option');o.textContent=d;const sm=document.createElement('small');sm.textContent=n+' foto';o.append(sm);
@@ -1449,8 +1466,25 @@ function openMove(ps){let dg=$('mvdlg');if(dg)dg.remove();dg=document.createElem
   i.oninput=show;i.onfocus=()=>{i.select();show()};i.onblur=()=>setTimeout(()=>L.hidden=true,150);
   f.onsubmit=async e=>{e.preventDefault();const d=expand(i.value.trim().replace(/[\\/]+$/,''));if(!d||!/[\\/]/.test(d)){toast('Scrivi il percorso completo della cartella');return}
     if(low(d).startsWith(low(ST.root).replace(/[\\/]+$/,'')+SEP+'miniature')||low(d).startsWith(low(arch()))){toast('Scegli una cartella fuori dall\'archivio di Fototeca');return}
-    dg.close();await moveFiles(ps,d)};
+    dg.close();await (copy?copyFiles(ps,d):moveFiles(ps,d))};
   f.append(i,go,no,L);dg.append(h,p,f);dg.showModal();i.focus()}
+async function cpFile(src,dir){await mk(dir);let dest=join(dir,baseName(src)),k=1;while(await D.fs.exists(dest))dest=join(dir,baseName(src).replace(/(\.[^.]+)?$/,m=>'-'+(k++)+m));
+  await D.fs.copyFile(src,dest);if((await D.fs.stat(dest)).size!==(await D.fs.stat(src)).size)throw new Error('copia incompleta');return dest}
+async function copyFiles(ps,dir){if(RUN||BPRUN){toast('Aspetta che finisca il lavoro in corso');return}
+  BPRUN=true;let ok=0;const errs=[];
+  try{for(const [k,p] of ps.entries()){if(k%5===0){busy('Copio '+(k+1)+' di '+ps.length+'…');await frame()}
+      try{if(!(await D.fs.exists(p.path)))throw new Error('file non trovato');await cpFile(p.path,dir);
+        const r=p.raw||(RAW.test(p.path)?p.path:'');if(p.raw&&await D.fs.exists(p.raw))await cpFile(p.raw,dir);
+        if(r){const x=xmpPath(r);if(await D.fs.exists(x).catch(()=>false))await cpFile(x,dir)}ok++}catch(e){errs.push(baseName(p.path)+': '+errMsg(e))}}}
+  finally{BPRUN=false}
+  toast((ok?ok+' foto copiate in '+dir:'Nessuna foto copiata')+(errs.length?' · non riuscite: '+errs.slice(0,2).join(' · '):''))}
+async function trashFiles(ps){if(RUN||BPRUN){toast('Aspetta che finisca il lavoro in corso');return}
+  BPRUN=true;let ok=0;const errs=[];
+  try{for(const [k,p] of ps.entries()){if(k%5===0){busy('Sposto nel Cestino '+(k+1)+' di '+ps.length+'…');await frame()}
+      try{await trashOne(p);const r=p.raw||(RAW.test(p.path)?p.path:'');if(r){const x=xmpPath(r);if(await D.fs.exists(x).catch(()=>false))await D.shell.trashItem(x)}ok++}catch(e){errs.push(baseName(p.path)+': '+errMsg(e))}}
+    await flush()}finally{BPRUN=false}
+  V.sel.clear();render();
+  toast((ok?ok+' foto nel Cestino':'Nessuna foto eliminata')+(errs.length?' · non riuscite: '+errs.length+' ('+errs.slice(0,2).join(' · ')+'). Su alcuni dischi il Cestino non c\'è: usa “Sposta i file…”':''))}
 async function moveFiles(ps,dir){if(RUN||BPRUN){toast('Aspetta che finisca il lavoro in corso');return}
   BPRUN=true;let ok=0,same=0;const errs=[];
   try{for(const [k,p] of ps.entries()){if(k%5===0){busy('Sposto '+(k+1)+' di '+ps.length+'…');await frame()}
@@ -1473,8 +1507,8 @@ $('sgo').onclick=()=>{if(RUN&&RUN.quiet){toast('È in corso il controllo automat
 $('impbtn').onclick=()=>$('file').click();$('file').onchange=e=>{importFiles(e.target.files);e.target.value=''};
 $('rootset').onclick=async()=>{const r=expand($('rootin').value.trim());if(!r)return;try{localStorage.setItem('ft-root',r)}catch(e){}await start(r)};
 $('more').onclick=()=>{V.limit+=240;render()};
-$('selbtn').onclick=()=>{V.selecting=!V.selecting;V.sel.clear();$('selbtn').textContent=V.selecting?'Fine selezione':'Seleziona';render()};
-$('bulkmove').onclick=()=>{const a=$('bulkalb').value;V.sel.forEach(id=>{const p=ST.photos.get(id);if(p)upd(p,{album:a})});toast(V.sel.size+' foto aggiornate');V.sel.clear();render()};
+$('selbtn').onclick=()=>{V.selecting=!V.selecting;V.sel.clear();V.lastSel=null;$('trashconfirm').hidden=true;$('selbtn').textContent=V.selecting?'Fine selezione':'Seleziona';render()};
+$('bulkmove').onclick=()=>{const nn=$('bulknewalb').value.trim();if(nn){newAlbum(nn);$('bulknewalb').value=''}const a=nn||$('bulkalb').value;if(!V.sel.size){toast('Seleziona prima qualche foto');return}V.sel.forEach(id=>{const p=ST.photos.get(id);if(p)upd(p,{album:a})});toast(V.sel.size+' foto '+(a?'messe nell\'album «'+a+'»':'tolte dall\'album'));V.sel.clear();render()};
 $('bulkfav').onclick=()=>{V.sel.forEach(id=>{const p=ST.photos.get(id);if(p&&!p.fav)upd(p,{fav:true})});V.sel.clear();render()};
 $('bulkdel').onclick=()=>{if(V.sel.size)$('bulkconfirm').hidden=false};$('bulkno').onclick=()=>$('bulkconfirm').hidden=true;
 $('bulkyes').onclick=()=>{$('bulkconfirm').hidden=true;V.sel.forEach(id=>{const p=ST.photos.get(id);if(p)upd(p,{hidden:true})});toast(V.sel.size+' foto tolte');V.sel.clear();render()};

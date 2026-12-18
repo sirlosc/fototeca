@@ -1,7 +1,7 @@
 {
   "name": "fototeca",
   "productName": "Fototeca",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Archivio di foto sul PC con riconoscimento dei volti, tutto in locale",
   "main": "main.js",
   "license": "AGPL-3.0-or-later",
