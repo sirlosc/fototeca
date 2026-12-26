@@ -36,8 +36,24 @@ button{cursor:pointer}
 .btn.danger{color:var(--danger);border-color:currentColor;background:transparent}
 .btn.small{padding:5px 10px;font-size:.85rem}
 .btn[disabled]{opacity:.5;cursor:not-allowed}
-.wrap{display:grid;grid-template-columns:220px minmax(0,1fr);gap:24px;padding:20px 16px 48px}
-.rail{display:flex;flex-direction:column;gap:2px;align-self:start;position:sticky;top:80px;max-height:calc(100vh - 100px);overflow-y:auto}
+.wrap{display:grid;grid-template-columns:var(--railw,280px) 10px minmax(0,1fr);gap:14px;padding:20px 16px 48px}
+.grip{align-self:stretch;cursor:col-resize;border-radius:6px;position:relative;touch-action:none}
+.grip::after{content:'';position:absolute;left:4px;top:0;bottom:0;width:2px;border-radius:2px;background:var(--line);transition:background .15s}
+.grip:hover::after,.grip.drag::after{background:var(--accent);width:3px}
+body.resizing{cursor:col-resize;user-select:none}
+.rail{display:flex;flex-direction:column;gap:2px;align-self:start;position:sticky;top:80px;max-height:calc(100vh - 100px);overflow-y:auto;overflow-x:hidden;min-width:0}
+.chip>span:first-child{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.chip{min-width:0}
+.ralb{display:flex;flex-direction:column;gap:2px}
+.chip.more{color:var(--accent);font-weight:600;justify-content:flex-start;align-self:stretch}
+.albgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px}
+.albcard{display:flex;flex-direction:column;gap:6px;border:0;padding:0;background:transparent;text-align:left;cursor:pointer;color:var(--fg)}
+.albcard .cov{aspect-ratio:4/3;border-radius:10px;background:var(--line) center/cover no-repeat;width:100%}
+.albcard b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.albcard small{color:var(--muted);font:400 .76rem var(--f-mono)}
+.albcard:hover .cov{outline:3px solid var(--accent);outline-offset:2px}
+.albtools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.albtools input{flex:1 1 260px;min-width:0;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface);font-size:1rem}
 .rail h2{font:600 .7rem var(--f-body);text-transform:uppercase;letter-spacing:.09em;color:var(--muted);margin:14px 8px 6px}
 .rail h2:first-child{margin-top:0}
 .chip{display:flex;justify-content:space-between;gap:8px;text-align:left;padding:7px 10px;border-radius:7px;border:0;background:transparent;white-space:nowrap}
@@ -76,6 +92,15 @@ button{cursor:pointer}
 .more{align-self:center}
 .mhead{column-span:all;font-family:var(--f-display);font-weight:500;font-size:1.15rem;margin:10px 2px 8px;text-transform:capitalize}
 .mhead:first-child{margin-top:0}
+.pst{display:flex;gap:14px;overflow-x:auto;padding:2px 2px 8px;scroll-snap-type:x proximity}
+.pst button{flex:0 0 auto;width:84px;border:0;background:transparent;padding:0;display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;color:var(--fg);scroll-snap-align:start}
+.pst .av{width:72px;height:72px;border-radius:50%;background:var(--line) no-repeat;box-shadow:0 0 0 2px var(--surface),0 0 0 4px transparent;transition:box-shadow .15s}
+.pst button:hover .av{box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--accent)}
+.pst b{font-size:.82rem;font-weight:600;max-width:84px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pst small{font:400 .7rem var(--f-mono);color:var(--muted);margin-top:-4px}
+.pst .all .av{display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);font-size:1.6rem;font-weight:700}
+.pshead{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:0 0 8px}
+.pshead h3{margin:0;font-family:var(--f-display);font-weight:500}
 .memrow{display:flex;gap:12px;overflow-x:auto;padding-bottom:4px}
 .mem{flex:0 0 220px;border:0;padding:0;border-radius:12px;overflow:hidden;position:relative;background:var(--line);text-align:left}
 .mem img{width:220px;height:150px;object-fit:cover;display:block}
@@ -108,6 +133,9 @@ button{cursor:pointer}
 .sugg{position:absolute;left:0;top:100%;margin-top:4px;z-index:25;min-width:220px;max-width:100%;max-height:260px;overflow-y:auto;background:var(--surface);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.18);display:flex;flex-direction:column;padding:4px}
 .sugg button{flex:0 0 auto;line-height:1.3;color:var(--fg);text-align:left;padding:8px 10px;border:0;border-radius:6px;background:transparent;font-size:.92rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sugg button:hover,.sugg button.on{background:var(--accent-soft);color:var(--accent)}
+.albcombo{position:relative;flex:0 1 300px;min-width:200px;display:flex}
+.albcombo input{flex:1;min-width:0;padding:8px 10px;border:1px solid var(--line);border-radius:7px;background:var(--surface);font-size:.95rem}
+.albcombo .sugg{width:100%;max-height:320px}
 .sugg small{color:var(--muted);font:400 .72rem var(--f-mono);margin-left:6px}
 .namer input{flex:1 1 180px;min-width:0;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:16px}
 .dgroup{border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:12px;display:flex;flex-direction:column;gap:10px}
@@ -158,6 +186,7 @@ button{cursor:pointer}
 .confirm{border:1px solid var(--danger);border-radius:8px;padding:10px;font-size:.88rem;display:flex;flex-direction:column;gap:8px}
 @media (max-width:760px){
   .wrap{grid-template-columns:minmax(0,1fr);gap:14px}
+  .grip{display:none}
   .rail{position:static;flex-direction:row;overflow-x:auto;gap:6px;max-height:none}
   .rail h2,.newalb{display:none}
   .chip{border:1px solid var(--line);border-radius:999px}
@@ -181,6 +210,7 @@ button{cursor:pointer}
 
 <div class="wrap">
   <nav class="rail" id="rail" aria-label="Libreria"></nav>
+  <div class="grip" id="railgrip" role="separator" aria-orientation="vertical" aria-label="Allarga o stringi la barra laterale" title="Trascina per allargare o stringere"></div>
   <main class="main">
     <div class="head"><h2 id="title">Tutte le foto</h2><span class="stats" id="stats"></span></div>
 
@@ -221,9 +251,9 @@ button{cursor:pointer}
       <b id="selcount">0 selezionate</b>
       <button class="btn" id="bulkall" type="button">Seleziona tutte</button>
       <button class="btn" id="bulknone" type="button">Deseleziona</button>
-      <select id="bulkalb" aria-label="Sposta in album"></select>
-      <input id="bulknewalb" type="text" placeholder="oppure nuovo album…" aria-label="Nome di un nuovo album" style="padding:8px 10px;border:1px solid var(--line);border-radius:7px;background:var(--surface);width:170px">
+      <span class="albcombo"><input id="bulkalbq" type="text" placeholder="Album: scrivi per cercarlo o crearlo" aria-label="Album" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="bulkalbl"><div class="sugg" id="bulkalbl" role="listbox" hidden></div></span>
       <button class="btn" id="bulkmove" type="button">Metti nell'album</button>
+      <label id="bulkalbmvl" hidden style="display:flex;align-items:center;gap:6px;font-size:.88rem"><input type="checkbox" id="bulkalbmv" checked style="width:18px;height:18px;accent-color:var(--accent)"> e sposta i file nella sua cartella</label>
       <button class="btn" id="bulkfav" type="button">★ Preferite</button>
       <button class="btn primary" id="bulkwa" type="button">Condividi su WhatsApp</button>
       <button class="btn" id="bulkmvf" type="button">Sposta i file…</button>
@@ -234,11 +264,13 @@ button{cursor:pointer}
       <button class="btn danger" id="bulktrash" type="button">Elimina (Cestino)</button>
       <span id="trashconfirm" hidden><span id="trashtxt"></span> <button class="btn danger" id="trashyes" type="button">Sì, elimina</button> <button class="btn" id="trashno" type="button">Annulla</button></span>
     </div>
+    <div id="pstrip" hidden></div>
     <div id="memo" hidden></div>
     <section class="card" id="exp" hidden></section>
     <div class="card" id="pbar" hidden></div>
     <div class="card" id="abar" hidden></div>
     <div id="mapv" hidden style="display:flex;flex-direction:column;gap:10px"></div>
+    <div id="albv" hidden style="display:flex;flex-direction:column;gap:14px"></div>
     <div id="people" hidden style="display:flex;flex-direction:column;gap:22px"></div>
     <div id="dups" hidden style="display:flex;flex-direction:column;gap:14px"></div>
     <div id="grid" class="grid"></div>
@@ -1098,7 +1130,7 @@ function chip(label,key,n,hl){
   b.append(s,c);b.onclick=()=>{V.view=key;V.limit=240;$('scan').hidden=true;render();window.scrollTo(0,0)};return b;
 }
 function renderRail(vis,pp,unknown){
-  const r=$('rail');r.replaceChildren();const h=t=>{const e=document.createElement('h2');e.textContent=t;return e};
+  const r=$('rail');const hadF=document.activeElement&&document.activeElement.closest&&document.activeElement.closest('.newalb'),sTop=r.scrollTop;r.replaceChildren();const h=t=>{const e=document.createElement('h2');e.textContent=t;return e};
   const C=memo('rail',()=>{const c={vids:0,blur:0,fav:0,raw:0,none:0,r:[0,0,0,0,0,0],l:{},alb:new Map()};for(const p of vis){if(p.type==='video')c.vids++;else if(p.cv===1&&p.sh<65)c.blur++;if(p.fav)c.fav++;if(p.raw||RAW.test(p.path))c.raw++;if(!p.album)c.none++;else c.alb.set(p.album,(c.alb.get(p.album)||0)+1);for(let n=1;n<=(p.r||0)&&n<=5;n++)c.r[n]++;if(p.l)c.l[p.l]=(c.l[p.l]||0)+1}return c});
   const vids=C.vids,blur=C.blur;
   r.append(h('Libreria'),chip('Tutte le foto','all',vis.length),chip('★ Preferite','fav',C.fav),
@@ -1106,9 +1138,20 @@ function renderRail(vis,pp,unknown){
   if(vids)r.append(chip('▶ Video','video',vids));
   r.append(chip('Senza album','none',C.none));
   r.append(h('Album'));
-  const f=document.createElement('form');f.className='newalb';f.innerHTML='<input placeholder="+ Nuovo album" aria-label="Nome nuovo album"><button class="btn" type="submit">Crea</button>';
-  f.onsubmit=e=>{e.preventDefault();const v=f.querySelector('input').value.trim();if(!v)return;newAlbum(v);V.view='a:'+v;render();toast('Album «'+v+'» creato'+(V.selecting?'':': premi Seleziona per metterci delle foto'))};r.append(f);
-  albumNames(vis).forEach(a=>r.append(chip(a,'a:'+a,C.alb.get(a)||0)));
+  const f=document.createElement('form');f.className='newalb';f.innerHTML='<input placeholder="Cerca o crea un album…" aria-label="Cerca o crea un album" autocomplete="off"><button class="btn" type="submit">Vai</button>';
+  const fi=f.querySelector('input');fi.value=V.albq||'';const box=document.createElement('div');box.className='ralb';
+  const fill=()=>{box.replaceChildren();const q=low((V.albq||'').trim()),info=albInfo(vis);
+    if(q){const m=[...info.values()].filter(a=>low(a.name).includes(q)).sort((a,b)=>(low(a.name).startsWith(q)?0:1)-(low(b.name).startsWith(q)?0:1)||b.n-a.n);
+      m.slice(0,60).forEach(a=>box.append(chip(a.name,'a:'+a.name,a.n)));
+      if(m.length>60){const b=document.createElement('button');b.type='button';b.className='chip more';b.textContent='Altri '+(m.length-60)+'… (apri tutti gli album)';b.onclick=()=>{V.view='albums';render()};box.append(b)}
+      if(!m.some(a=>low(a.name)===q)){const b=document.createElement('button');b.type='button';b.className='chip more';b.textContent='➕ Crea l\'album «'+V.albq.trim()+'»';b.onclick=()=>f.requestSubmit();box.append(b)}}
+    else{const rec=[...info.values()].sort((a,b)=>b.last-a.last).slice(0,8);rec.forEach(a=>box.append(chip(a.name,'a:'+a.name,a.n)));
+      const b=document.createElement('button');b.type='button';b.className='chip more'+(V.view==='albums'?'':'');b.setAttribute('aria-pressed',V.view==='albums');b.textContent='Tutti gli album ('+info.size+') →';b.onclick=()=>{V.view='albums';render();window.scrollTo(0,0)};box.append(b)}};
+  fi.oninput=()=>{V.albq=fi.value;fill()};
+  f.onsubmit=e=>{e.preventDefault();const v=fi.value.trim();if(!v)return;const info=albInfo(vis);const ex=[...info.keys()].find(k=>low(k)===low(v));
+    if(ex){V.view='a:'+ex}else{const m=[...info.keys()].filter(k=>low(k).includes(low(v)));if(m.length===1)V.view='a:'+m[0];else{newAlbum(v);V.view='a:'+v;toast('Album «'+v+'» creato'+(V.selecting?'':': premi Seleziona per metterci delle foto'))}}
+    V.albq='';render()};
+  r.append(f,box);fill();if(hadF)setTimeout(()=>{fi.focus();fi.setSelectionRange(fi.value.length,fi.value.length)},0);
   r.append(h('Da sistemare'),chip('Doppioni','dups',BOARDS.dups.groups?BOARDS.dups.groups.length:'',!!(BOARDS.dups.groups&&BOARDS.dups.groups.length)),
     chip('Raffiche','bursts',BOARDS.bursts.groups?BOARDS.bursts.groups.length:''),chip('Mosse o sfocate','blur',blur));
   const rs=[5,4,3].map(n=>[n,C.r[n]]).filter(x=>x[1]);const ls=Object.keys(LCOL).map(k=>[k,C.l[k]||0]).filter(x=>x[1]);
@@ -1126,15 +1169,21 @@ function renderRail(vis,pp,unknown){
     if(pls.size>12&&!V.allPlaces){const b=document.createElement('button');b.type='button';b.className='chip';b.textContent='Tutti i luoghi…';b.onclick=()=>{V.allPlaces=true;render()};r.append(b)}}
   const ys=memo('ys',()=>{const ys=new Map();vis.forEach(p=>{const y=yearOf(p);if(y)ys.set(y,(ys.get(y)||0)+1)});return ys});
   if(ys.size){r.append(h('Anni'));[...ys.keys()].sort((a,b)=>b-a).forEach(y=>r.append(chip(String(y),'y:'+y,ys.get(y))))}
-  const cr=document.createElement('button');cr.type='button';cr.className='credits-link';cr.textContent='Fototeca · di Antonio Fulciniti · Crediti';cr.onclick=openCredits;r.append(cr);
+  const cr=document.createElement('button');cr.type='button';cr.className='credits-link';cr.textContent='Fototeca · di Antonio Fulciniti · Crediti';cr.onclick=openCredits;r.append(cr);r.scrollTop=sTop;
   const dl=$('pnames');dl.replaceChildren();ST.people.forEach(p=>dl.append(new Option(p.name)));
 }
 function renderAbar(name){const el=$('abar');el.replaceChildren();el.hidden=false;
   const nm=namer('Nuovo nome per «'+name+'»','Rinomina',v=>renameAlbum(name,v),'none');
   const del=document.createElement('button');del.type='button';del.className='btn danger';del.textContent='Elimina album';
   del.onclick=()=>{if(!del.dataset.ok){del.dataset.ok=1;del.textContent='Confermi? Le foto restano, senza album';return}renameAlbum(name,'')};nm.append(del);
-  const n=document.createElement('p');n.className='note';n.textContent='Cambia solo il nome dell\'album in Fototeca: i file e le cartelle sul PC restano come sono. Se scrivi il nome di un album che esiste già, i due album si uniscono.';el.append(nm,n)}
-async function renameAlbum(old,nu){nu=(nu||'').trim();if(nu===old)return;let k=0;
+  const n=document.createElement('p');n.className='note';n.textContent=ALB().on?'Rinomina l\'album e anche la sua cartella in '+ALB().dir+'. Se scrivi il nome di un album che esiste già, i due album e le loro cartelle si uniscono. Eliminando l\'album, i file restano nella cartella.':'Cambia solo il nome dell\'album in Fototeca: i file e le cartelle sul PC restano come sono. Se scrivi il nome di un album che esiste già, i due album si uniscono.';el.append(nm,n)}
+async function renameAlbum(old,nu){nu=(nu||'').trim();if(nu===old)return;
+  if(ALB().on&&nu&&D&&D.fs){const od=albumDir(old),nd=albumDir(nu);
+    try{if(await D.fs.exists(od)){if(!(await D.fs.exists(nd))){await D.fs.rename(od,nd);const pre=low(od);
+          for(const p of ST.photos.values()){const u={};if(p.path&&low(dirName(p.path))===pre)u.path=join(nd,baseName(p.path));if(p.raw&&low(dirName(p.raw))===pre)u.raw=join(nd,baseName(p.raw));if(Object.keys(u).length)upd(p,u)}}
+        else{await moveFiles([...ST.photos.values()].filter(p=>!p.hidden&&p.path&&low(dirName(p.path))===low(od)),nd);try{if(!(await D.fs.readdir(od)).length)await D.fs.rm(od)}catch(_){}}}}
+    catch(e){toast('Cartella non rinominata: '+errMsg(e))}}
+  let k=0;
   for(const p of ST.photos.values())if(p.album===old){upd(p,{album:nu});k++}
   ST.meta.albums=[...new Set((ST.meta.albums||[]).map(a=>a===old?nu:a).filter(Boolean))];
   /* folders that gave the old name give the new one in the next scans too */
@@ -1167,7 +1216,49 @@ async function openCredits(){let dg=$('crdlg');if(dg)dg.remove();dg=document.cre
     up.onclick=async()=>{up.disabled=true;up.textContent='Controllo…';try{const v=await D.app.checkUpdates();up.textContent=v&&v!==ver?'Trovata la '+v+': la scarico, poi ti chiedo di riavviare':'Hai già l\'ultima versione'}catch(e){up.textContent='Controllo non riuscito (sei online?)'}};r.append(up)}
   const cl=document.createElement('button');cl.type='button';cl.className='btn primary';cl.textContent='Chiudi';cl.onclick=()=>dg.close();r.append(src,cl);
   h.className='credits-title';dg.append(h,by,ul,r,lk);dg.showModal();cl.focus()}
-function newAlbum(v){if(!ST.meta.albums.includes(v)){ST.meta.albums.push(v);saveMeta()}}
+function albInfo(vis){return memo('albinfo',()=>{const m=new Map();for(const a of ST.meta.albums||[])m.set(a,{name:a,n:0,last:0,first:0,cover:null,cs:-1});
+  for(const p of vis){if(!p.album)continue;let o=m.get(p.album);if(!o){o={name:p.album,n:0,last:0,first:0,cover:null,cs:-1};m.set(p.album,o)}o.n++;const t=p.taken||0;if(t>o.last)o.last=t;if(t&&(!o.first||t<o.first))o.first=t;
+    if(p.type!=='video'){const sc=(p.fav?1e7:0)+(p.r||0)*1e6+(p.sh||0)+(p.f||[]).length*20;if(sc>o.cs){o.cs=sc;o.cover=p}}}return m})}
+function renderAlbums(vis){
+  const el=$('albv');el.replaceChildren();const info=albInfo(vis);
+  const tools=document.createElement('div');tools.className='albtools';
+  const q=document.createElement('input');q.type='search';q.placeholder='Cerca tra '+info.size+' album…';q.value=V.albq2||'';q.setAttribute('aria-label','Cerca album');
+  const so=document.createElement('select');so.className='sort';[['rec','Più recenti'],['name','Nome A–Z'],['n','Più foto']].forEach(([v,t])=>so.add(new Option(t,v)));so.value=V.albsort||'rec';
+  tools.append(q,so);const g=document.createElement('div');g.className='albgrid';const note=document.createElement('p');note.className='note';
+  const yr=t=>t?new Date(t).getFullYear():'';
+  const fill=()=>{g.replaceChildren();const s=low(q.value.trim());let a=[...info.values()].filter(x=>!s||low(x.name).includes(s));
+    a.sort({rec:(x,y)=>y.last-x.last,name:(x,y)=>x.name.localeCompare(y.name,'it',{numeric:true}),n:(x,y)=>y.n-x.n}[so.value]);
+    note.textContent=a.length+(a.length===1?' album':' album')+(s?' trovati':'');
+    for(const x of a.slice(0,V.albShow||120)){const c=document.createElement('button');c.type='button';c.className='albcard';const cv=document.createElement('div');cv.className='cov';
+      if(x.cover)thumbURL(x.cover).then(u=>{if(u)cv.style.backgroundImage='url('+u+')'});
+      const b=document.createElement('b');b.textContent=x.name;b.title=x.name;const sm=document.createElement('small');const y1=yr(x.first),y2=yr(x.last);
+      sm.textContent=x.n+' foto'+(y1?' · '+(y1===y2?y1:y1+'–'+y2):'');c.append(cv,b,sm);c.onclick=()=>{V.view='a:'+x.name;render();window.scrollTo(0,0)};g.append(c)}
+    if(a.length>(V.albShow||120)){const m=document.createElement('button');m.type='button';m.className='btn more';m.textContent='Mostra altri '+(a.length-(V.albShow||120));m.onclick=()=>{V.albShow=(V.albShow||120)+120;fill()};g.append(m)}};
+  q.oninput=()=>{V.albq2=q.value;V.albShow=120;fill()};so.onchange=()=>{V.albsort=so.value;fill()};
+  const card=document.createElement('section');card.className='card';const A=ALB();
+  const ht=document.createElement('h3');ht.textContent='Cartelle degli album';
+  const lb=document.createElement('label');lb.style.cssText='display:flex;align-items:center;gap:8px';const ck=document.createElement('input');ck.type='checkbox';ck.checked=A.on;ck.style.cssText='width:18px;height:18px;accent-color:var(--accent)';
+  lb.append(ck,'Collega ogni album a una cartella sul PC con lo stesso nome');
+  const ds=document.createElement('p');ds.className='note';ds.textContent='Quando è attivo: creando un album creo anche la cartella; mettendo foto in un album sposto i file (con RAW e .xmp) nella sua cartella; rinominando un album rinomino la cartella. Volti, stelle e tag restano.';
+  const row=document.createElement('div');row.className='row';const di=document.createElement('input');di.type='text';di.value=A.dir;di.setAttribute('aria-label','Cartella base degli album');di.style.flex='1 1 260px';
+  const sv=document.createElement('button');sv.type='button';sv.className='btn';sv.textContent='Salva';row.append(di,sv);
+  const al=document.createElement('button');al.type='button';al.className='btn primary';al.textContent='Allinea le cartelle agli album…';const pr=document.createElement('span');pr.className='note';
+  const save=()=>{ST.meta.albLink={on:ck.checked,dir:di.value.trim()||'E:\\Foto\\Album'};saveMeta();render()};
+  ck.onchange=save;sv.onclick=()=>{save();toast('Cartella degli album: '+ALB().dir)};
+  al.onclick=async()=>{const plan=[...albInfo(vis).keys()].map(a=>({a,ps:vis.filter(p=>p.album===a&&p.path&&low(dirName(p.path))!==low(albumDir(a)))})).filter(x=>x.ps.length);
+    const n=plan.reduce((s,x)=>s+x.ps.length,0),b=plan.reduce((s,x)=>s+x.ps.reduce((t,p)=>t+(p.size||0),0),0);
+    if(!n){pr.textContent='Tutto già allineato: ogni foto è nella cartella del suo album.';return}
+    if(!al.dataset.ok){al.dataset.ok=1;al.textContent='Confermi? Sposto '+n+' foto ('+fmtBytes(b)+') in '+plan.length+' cartelle';
+      pr.textContent='Esempi: '+plan.slice(0,3).map(x=>x.ps.length+' in «'+x.a+'»').join(', ')+(plan.length>3?'…':'')+'. Destinazione: '+ALB().dir;return}
+    al.disabled=true;for(const [k,x] of plan.entries()){pr.textContent='Album '+(k+1)+' di '+plan.length+': «'+x.a+'»';await moveFiles(x.ps,albumDir(x.a));while(BPRUN)await new Promise(r=>setTimeout(r,300))}
+    al.disabled=false;delete al.dataset.ok;al.textContent='Allinea le cartelle agli album…';pr.textContent='Fatto.';render()};
+  const r2=document.createElement('div');r2.className='row';r2.append(al,pr);al.hidden=!A.on;
+  card.append(ht,lb,ds,row,r2);
+  el.append(tools,note,g,card);fill();setTimeout(()=>{if(!V.albq2)return;q.focus()},0);
+}
+const ALB=()=>Object.assign({on:false,dir:'E:\\Foto\\Album'},ST.meta.albLink||{});
+const albumDir=a=>join(expand(ALB().dir),safeName(a)||'Album');
+function newAlbum(v){if(ALB().on&&!(ST.meta.albums||[]).includes(v))mk(albumDir(v)).catch(()=>{});if(!ST.meta.albums.includes(v)){ST.meta.albums.push(v);saveMeta()}}
 function albumOptions(sel,current){sel.replaceChildren();sel.add(new Option('— Nessun album —',''));albumNames(memo('vis',visible)).forEach(a=>sel.add(new Option(a,a)));sel.value=current||''}
 /* name box with our own list of people already named (the browser list does not open inside the app) */
 function namer(ph,btn,fn,kind){const f=document.createElement('form');f.className='namer';const i=document.createElement('input');i.placeholder=ph;i.setAttribute('aria-label',ph);i.autocomplete='off';
@@ -1278,6 +1369,23 @@ function renderPbar(pid){
 }
 const MONTHS=['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
 const fmtDur=d=>{d=Math.round(d||0);return Math.floor(d/60)+':'+String(d%60).padStart(2,'0')};
+function bestFaces(){return memo('bestf',()=>{const m=new Map();for(const p of ST.photos.values()){if(p.hidden)continue;for(const K of ['f','a']){const arr=p[K];if(!arr)continue;
+    arr.forEach((x,i)=>{if(!x.p||x.p==='_x'||!valid(x,K)||!x.b)return;const sz=x.b[2]*x.b[3]*(p.sh?Math.min(1.5,.5+p.sh/300):1);const o=m.get(x.p);if(!o||sz>o.sz)m.set(x.p,{p,i,K,sz})})}}return m})}
+function renderPeopleStrip(vis,pp,unknown){
+  const el=$('pstrip');el.replaceChildren();if(V.view!=='all'||V.q||!ST.people.length){el.hidden=true;return}
+  const bf=bestFaces(),list=ST.people.filter(x=>bf.has(x.id)).sort((a,b)=>(pp.get(b.id)||new Set()).size-(pp.get(a.id)||new Set()).size);
+  if(!list.length){el.hidden=true;return}el.hidden=false;
+  const hd=document.createElement('div');hd.className='pshead';const h=document.createElement('h3');h.textContent='Persone e animali';
+  const lk=document.createElement('button');lk.type='button';lk.className='btn small';lk.textContent=unknown?'Volti da riconoscere: '+unknown.toLocaleString('it-IT'):'Gestisci volti';lk.onclick=()=>{V.view='people';render();window.scrollTo(0,0)};hd.append(h,lk);
+  const row=document.createElement('div');row.className='pst';
+  for(const per of list.slice(0,60)){const r=bf.get(per.id),b=document.createElement('button');b.type='button';b.title=per.name;
+    const av=document.createElement('span');av.className='av';av.style.backgroundPosition=(-64*r.i*72/64)+'px 0';av.style.backgroundSize='auto 72px';
+    fileURL(spritePath(r.p.id,r.K)).then(u=>{if(u)av.style.backgroundImage='url('+u+')'});
+    const n=document.createElement('b');n.textContent=(per.kind==='animale'?'🐾 ':'')+per.name;const c=document.createElement('small');c.textContent=(pp.get(per.id)||new Set()).size+' foto';
+    b.append(av,n,c);b.onclick=()=>{V.view='p:'+per.id;V.limit=240;render();window.scrollTo(0,0)};row.append(b)}
+  const all=document.createElement('button');all.type='button';all.className='all';const av=document.createElement('span');av.className='av';av.textContent='→';const n=document.createElement('b');n.textContent='Tutti';all.append(av,n);all.onclick=()=>{V.view='people';render();window.scrollTo(0,0)};row.append(all);
+  el.append(hd,row);
+}
 function renderMemories(vis){
   const el=$('memo');el.replaceChildren();if(V.view!=='all'||V.q){el.hidden=true;return}
   const now=new Date().getFullYear(),cards=[];
@@ -1322,9 +1430,9 @@ function render(){
   const vis=memo('vis',visible),pp=memo('pp',()=>personPhotos(vis));
   const unknown=memo('unk',()=>{let u=0;for(const p of vis)for(const K of ['f','a'])if(p[K])for(const x of p[K])if(!x.p&&!x.u&&valid(x,K))u++;return u});
   renderRail(vis,pp,unknown);
-  const v=V.view,special=['people','dups','bursts','map'].includes(v);
+  const v=V.view,special=['people','dups','bursts','map','albums'].includes(v);
   const l=V.list=special?[]:filtered(vis,pp);
-  const title={all:'Tutte le foto',fav:'Preferite',none:'Senza album',raw:'Foto RAW',video:'Video',blur:'Foto mosse o sfocate',people:'Volti e animali',dups:'Doppioni',bursts:'Raffiche',map:'Mappa',clip:'“'+V.clipQ+'”'}[v]
+  const title={all:'Tutte le foto',fav:'Preferite',none:'Senza album',raw:'Foto RAW',video:'Video',blur:'Foto mosse o sfocate',people:'Volti e animali',dups:'Doppioni',bursts:'Raffiche',map:'Mappa',albums:'Album',clip:'“'+V.clipQ+'”'}[v]
     ||(v.startsWith('p:')?personName(v.slice(2)):v.startsWith('k:')?v.slice(2)[0].toUpperCase()+v.slice(3):v.startsWith('l:')?placeLabel((l[0]||{}).pl||{n:v.slice(2).split('|')[0],cc:'IT'}):
       v.startsWith('r:')?'★'.repeat(+v.slice(2))+(v.slice(2)<5?' e più':''):v.startsWith('lb:')?'Etichetta '+v.slice(3):v.startsWith('m:')?'Ricordi: '+new Date().getDate()+' '+MONTHS[new Date().getMonth()]+' '+v.slice(2):v.slice(2));
   $('title').textContent=title;$('count').textContent=vis.length.toLocaleString('it-IT')+' foto';
@@ -1334,8 +1442,9 @@ function render(){
   $('people').hidden=v!=='people';if(v==='people')renderPeople(pp);
   $('dups').hidden=!(v==='dups'||v==='bursts');if(v==='dups')renderBoard($('dups'),BOARDS.dups);if(v==='bursts')renderBoard($('dups'),BOARDS.bursts);
   $('mapv').hidden=v!=='map';if(v==='map')renderMap(vis);
+  $('albv').hidden=v!=='albums';if(v==='albums')renderAlbums(vis);
   if(v.startsWith('p:'))renderPbar(v.slice(2));else $('pbar').hidden=true;
-  renderMemories(vis);
+  renderPeopleStrip(vis,pp,unknown);renderMemories(vis);
   const g=$('grid');g.replaceChildren();g.hidden=special;
   const timeline=(V.sort==='new'||V.sort==='old')&&v!=='clip';let lastM='';
   l.slice(0,V.limit).forEach((p,i)=>{
@@ -1363,7 +1472,7 @@ function render(){
       if(V.q){const r=document.createElement('div');r.className='row';const b=document.createElement('button');b.className='btn primary';b.type='button';b.textContent='Cerca “'+V.q+'” nel contenuto delle foto';b.onclick=()=>clipSearch(V.q);r.append(b);e.append(r)}}}
   else e.hidden=true;
   $('qclip').hidden=!V.q.trim();
-  $('bulk').hidden=!V.selecting;$('selcount').textContent=V.sel.size+' selezionate';if(V.selecting)albumOptions($('bulkalb'),'');
+  $('bulkalbmvl').hidden=!ALB().on;$('bulk').hidden=!V.selecting;$('selcount').textContent=V.sel.size+' selezionate';
 }
 function toggleSel(id){V.sel.has(id)?V.sel.delete(id):V.sel.add(id);render()}
 /* the lightbox keeps its own list, so opening a photo from Volti, Doppioni or a person never changes the page behind it */
@@ -1439,12 +1548,19 @@ $('fdel').onclick=()=>$('fconfirm').hidden=false;$('fno').onclick=()=>$('fconfir
 $('fyes').onclick=()=>{const p=LB()[V.open];closeLb();upd(p,{hidden:true});toast('Tolta dalla fototeca')};
 
 /* ================= toolbar ================= */
-$('q').oninput=e=>{V.q=e.target.value;V.limit=240;if(['people','dups','bursts','map','clip'].includes(V.view))V.view='all';render()};
+$('q').oninput=e=>{V.q=e.target.value;V.limit=240;if(['people','dups','bursts','map','clip','albums'].includes(V.view))V.view='all';render()};
 $('q').onkeydown=e=>{if(e.key==='Enter'&&V.q.trim()){e.preventDefault();clipSearch(V.q)}};
 $('qclip').onclick=()=>clipSearch(V.q);
 $('bulkmvf').onclick=()=>{const ps=[...V.sel].map(id=>ST.photos.get(id)).filter(Boolean);if(!ps.length){toast('Seleziona prima qualche foto');return}openMove(ps)};
 $('bulkcpf').onclick=()=>{const ps=[...V.sel].map(id=>ST.photos.get(id)).filter(Boolean);if(!ps.length){toast('Seleziona prima qualche foto');return}openMove(ps,true)};
 {const hb=document.querySelector('.bar');if(hb&&window.ResizeObserver){const ro_bar=new ResizeObserver(()=>document.documentElement.style.setProperty('--barh',hb.offsetHeight+'px'));ro_bar.observe(hb)}}
+{const g=$('railgrip');const setW=w=>{w=Math.max(200,Math.min(Math.round(window.innerWidth*.45),Math.round(w)));document.documentElement.style.setProperty('--railw',w+'px');return w};
+  try{const w=+localStorage.getItem('ft-railw');if(w)setW(w)}catch(_){}
+  let st=null;g.onpointerdown=e=>{st={x:e.clientX,w:$('rail').getBoundingClientRect().width};g.setPointerCapture(e.pointerId);g.classList.add('drag');document.body.classList.add('resizing')};
+  g.onpointermove=e=>{if(st)setW(st.w+e.clientX-st.x)};
+  g.onpointerup=e=>{if(!st)return;const w=setW(st.w+e.clientX-st.x);st=null;g.classList.remove('drag');document.body.classList.remove('resizing');try{localStorage.setItem('ft-railw',w)}catch(_){}};
+  g.ondblclick=()=>{setW(280);try{localStorage.removeItem('ft-railw')}catch(_){}};
+  g.tabIndex=0;g.onkeydown=e=>{const cur=$('rail').getBoundingClientRect().width;if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();const w=setW(cur+(e.key==='ArrowRight'?20:-20));try{localStorage.setItem('ft-railw',w)}catch(_){}}}}
 $('bulkall').onclick=()=>{V.list.forEach(p=>V.sel.add(p.id));render();toast(V.sel.size+' foto selezionate'+(V.list.length>V.limit?' (anche quelle non ancora mostrate)':''))};
 $('bulknone').onclick=()=>{V.sel.clear();V.lastSel=null;render()};
 $('bulktrash').onclick=()=>{const ps=[...V.sel].map(id=>ST.photos.get(id)).filter(Boolean);if(!ps.length){toast('Seleziona prima qualche foto');return}
@@ -1508,7 +1624,33 @@ $('impbtn').onclick=()=>$('file').click();$('file').onchange=e=>{importFiles(e.t
 $('rootset').onclick=async()=>{const r=expand($('rootin').value.trim());if(!r)return;try{localStorage.setItem('ft-root',r)}catch(e){}await start(r)};
 $('more').onclick=()=>{V.limit+=240;render()};
 $('selbtn').onclick=()=>{V.selecting=!V.selecting;V.sel.clear();V.lastSel=null;$('trashconfirm').hidden=true;$('selbtn').textContent=V.selecting?'Fine selezione':'Seleziona';render()};
-$('bulkmove').onclick=()=>{const nn=$('bulknewalb').value.trim();if(nn){newAlbum(nn);$('bulknewalb').value=''}const a=nn||$('bulkalb').value;if(!V.sel.size){toast('Seleziona prima qualche foto');return}V.sel.forEach(id=>{const p=ST.photos.get(id);if(p)upd(p,{album:a})});toast(V.sel.size+' foto '+(a?'messe nell\'album «'+a+'»':'tolte dall\'album'));V.sel.clear();render()};
+function albCount(){return memo('albc',()=>{const m=new Map();for(const p of memo('vis',visible))if(p.album)m.set(p.album,(m.get(p.album)||0)+1);return m})}
+{const i=$('bulkalbq'),L=$('bulkalbl');let pick=-1;
+  const opts=()=>[...L.querySelectorAll('button')];
+  const mark=()=>opts().forEach((b,k)=>b.classList.toggle('on',k===pick));
+  const choose=b=>{i.value=b.dataset.v;i.dataset.none=b.dataset.none||'';L.hidden=true;pick=-1};
+  const add=(t,v,n,none)=>{const o=document.createElement('button');o.type='button';o.setAttribute('role','option');o.textContent=t;o.dataset.v=v;if(none)o.dataset.none='1';
+    if(n!=null){const sm=document.createElement('small');sm.textContent=n+' foto';o.append(sm)}o.onmousedown=e=>e.preventDefault();o.onclick=()=>choose(o);L.append(o)};
+  const show=()=>{const q=low(i.value.trim()),cnt=albCount(),names=albumNames(memo('vis',visible));
+    const it=names.filter(a=>!q||low(a).includes(q)).sort((a,b)=>(low(a).startsWith(q)?0:1)-(low(b).startsWith(q)?0:1)||(cnt.get(b)||0)-(cnt.get(a)||0)).slice(0,50);
+    L.replaceChildren();pick=-1;
+    it.forEach(a=>add(a,a,cnt.get(a)||0));
+    if(q&&!names.some(a=>low(a)===q))add('➕ Crea l\'album «'+i.value.trim()+'»',i.value.trim(),null);
+    if(!q)add('— Togli dall\'album —','',null,true);if(q&&L.children.length){pick=0;mark()}
+    L.hidden=!L.children.length};
+  i.oninput=()=>{i.dataset.none='';show()};i.onfocus=()=>{i.select();show()};i.onblur=()=>setTimeout(()=>L.hidden=true,150);
+  i.onkeydown=e=>{const o=opts();if(e.key==='ArrowDown'){e.preventDefault();if(L.hidden)show();pick=Math.min(o.length-1,pick+1);mark();o[pick]?.scrollIntoView({block:'nearest'})}
+    else if(e.key==='ArrowUp'){e.preventDefault();pick=Math.max(0,pick-1);mark();o[pick]?.scrollIntoView({block:'nearest'})}
+    else if(e.key==='Enter'){e.preventDefault();if(!L.hidden&&o[pick])choose(o[pick]);else{L.hidden=true;$('bulkmove').click()}}
+    else if(e.key==='Escape'){L.hidden=true}};
+}
+$('bulkmove').onclick=()=>{if(!V.sel.size){toast('Seleziona prima qualche foto');return}
+  const i=$('bulkalbq'),v=i.value.trim();let a;
+  if(i.dataset.none==='1')a='';else{if(!v){toast('Scrivi o scegli un album');i.focus();return}
+    a=albumNames(memo('vis',visible)).find(x=>low(x)===low(v))||v;newAlbum(a)}
+  const ps=[...V.sel].map(id=>ST.photos.get(id)).filter(Boolean);ps.forEach(p=>upd(p,{album:a}));
+  toast(ps.length+' foto '+(a?'messe nell\'album «'+a+'»':'tolte dall\'album'));V.sel.clear();i.value='';i.dataset.none='';render();
+  if(a&&ALB().on&&$('bulkalbmv').checked)moveFiles(ps,albumDir(a))};
 $('bulkfav').onclick=()=>{V.sel.forEach(id=>{const p=ST.photos.get(id);if(p&&!p.fav)upd(p,{fav:true})});V.sel.clear();render()};
 $('bulkdel').onclick=()=>{if(V.sel.size)$('bulkconfirm').hidden=false};$('bulkno').onclick=()=>$('bulkconfirm').hidden=true;
 $('bulkyes').onclick=()=>{$('bulkconfirm').hidden=true;V.sel.forEach(id=>{const p=ST.photos.get(id);if(p)upd(p,{hidden:true})});toast(V.sel.size+' foto tolte');V.sel.clear();render()};
