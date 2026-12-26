@@ -25,6 +25,16 @@ jobs:
           if ! git ls-remote --exit-code --tags origin "refs/tags/$V" >/dev/null; then
             git tag "$V" && git push origin "refs/tags/$V"
           fi
-      - run: npx electron-builder --win nsis --x64 --publish always
+      - run: npx electron-builder --win nsis --x64 --publish never
+      # One command publishes all the files together: electron-builder uploads in parallel and could create two releases
+      - name: Pubblica la release
+        shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          V="$(node -p "require('./package.json').version")"
+          EXE="dist/Fototeca-Setup-$V.exe"
+          for f in "$EXE" "$EXE.blockmap" dist/latest.yml; do
+            test -s "$f" || { echo "::error::Manca $f"; exit 1; }
+          done
+          gh release create "v$V" "$EXE" "$EXE.blockmap" dist/latest.yml --verify-tag --latest --title "$V" --notes ""
