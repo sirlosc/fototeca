@@ -2,6 +2,7 @@
 const { app, BrowserWindow, ipcMain, shell, protocol, net, nativeImage, dialog, Menu } = require('electron');
 const path = require('path'), fs = require('fs'), fsp = fs.promises, os = require('os'), { pathToFileURL } = require('url');
 const { autoUpdater } = require('electron-updater');
+const cp = require('child_process');
 
 protocol.registerSchemesAsPrivileged([{ scheme: 'fototeca', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }]);
 if (!app.requestSingleInstanceLock()) app.quit();
@@ -59,8 +60,30 @@ const ops = {
   async version() { return app.getVersion() },
   async checkUpdates() { if (!app.isPackaged) return 'dev'; const r = await autoUpdater.checkForUpdates(); return r && r.updateInfo ? r.updateInfo.version : null }
 };
+/* ---------- PowerShell only: Windows reads a camera on the USB cable (MTP) for the page ---------- */
+const PS = /^powershell(\.exe)?$/i, procs = new Map(); let procId = 0;
+Object.assign(ops, {
+  exec(cmd, o) {
+    if (!/^powershell(\.exe)?\s/i.test(String(cmd))) throw new Error('EPERM: solo PowerShell');
+    return new Promise(res => cp.exec(cmd, { windowsHide: true, timeout: (o && o.timeout) || 0, maxBuffer: 8 << 20, cwd: o && o.cwd }, (err, stdout, stderr) =>
+      res({ stdout: String(stdout || ''), stderr: String(stderr || (err && !err.code ? err.message : '')), code: err ? (typeof err.code === 'number' ? err.code : 1) : 0, signal: err && err.signal || null, truncated: false })));
+  },
+  kill(id) { const c = procs.get(id); if (c) try { cp.exec('taskkill /pid ' + c.pid + ' /T /F', { windowsHide: true }) } catch {} }
+});
+function spawnFor(sender, prog, args) {
+  if (!PS.test(String(prog))) throw new Error('EPERM: solo PowerShell');
+  const id = ++procId, c = cp.spawn(prog, (args || []).map(String), { windowsHide: true });
+  procs.set(id, c);
+  const send = (...m) => { if (!sender.isDestroyed()) sender.send('ft-proc', id, ...m) };
+  c.stdout.setEncoding('utf8'); c.stderr.setEncoding('utf8');
+  c.stdout.on('data', d => send('stdout', d)); c.stderr.on('data', d => send('stderr', d));
+  c.on('error', err => { procs.delete(id); send('error', err.message) });
+  c.on('exit', (code, sig) => { procs.delete(id); send('exit', code, sig) });
+  return id;
+}
 ipcMain.handle('ft', async (e, op, ...a) => {
   if (e.senderFrame.url && !e.senderFrame.url.startsWith('fototeca://')) return fail(new Error('non permesso'));
+  if (op === 'spawn') { try { return ok(spawnFor(e.sender, ...a)) } catch (err) { return fail(err) } }
   const f = ops[op]; if (!f) return fail(new Error('operazione sconosciuta: ' + op));
   try { return ok(await f(...a)) } catch (err) { return fail(err) }
 });

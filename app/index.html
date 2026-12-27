@@ -916,24 +916,67 @@ async function camNew(dcim){const have=new Set();for(const p of ST.photos.values
     if(have.has(low(baseName(f))+'|'+st.size))continue;list.push({f,size:st.size,t:st.mtimeMs})}
   /* a RAW whose JPG is already in the archive came in with it */
   const jpg=new Set([...ST.photos.values()].filter(p=>p.raw).map(p=>low(baseName(p.raw))));return list.filter(x=>!jpg.has(low(baseName(x.f))))}
+/* camera on the USB cable (MTP/PTP): no drive letter, Windows reads it for us through PowerShell */
+const PS_CAM="param([string]$mode='probe',[string]$out='',[string]$plan='',[string]$dev='')\n$ErrorActionPreference='Stop'\ntry{[Console]::OutputEncoding=[Text.Encoding]::UTF8}catch{}\n$sh=New-Object -ComObject Shell.Application\n$pc=$sh.Namespace(17)\n$enc=New-Object System.Text.UTF8Encoding $false\nfunction W($o){ if($out){ [IO.File]::WriteAllText($out,(ConvertTo-Json -InputObject $o -Depth 6 -Compress),$enc) } }\nfunction Devs{ @($pc.Items() | Where-Object { $_.IsFolder -and -not $_.IsFileSystem }) }\nfunction Kids($f){ try{ @($f.GetFolder.Items()) }catch{ @() } }\nfunction FName($i){ $n=$null; try{$n=$i.ExtendedProperty('System.FileName')}catch{}; if(-not $n){$n=$i.Name}; [string]$n }\nfunction FSize($i){ $s=$null; try{$s=$i.ExtendedProperty('System.Size')}catch{}; if($s -eq $null){$s=$i.Size}; try{[int64]$s}catch{0} }\nfunction FTime($i){ try{ ([DateTimeOffset]$i.ModifyDate).ToUnixTimeMilliseconds() }catch{ 0 } }\nfunction Walk($f,$chain,$depth,$acc){\n  foreach($i in (Kids $f)){\n    if($i.IsFolder){ if($depth -lt 4){ Walk $i ($chain+@($i.Name)) ($depth+1) $acc } }\n    else { [void]$acc.Add([pscustomobject]@{dir=@($chain);name=(FName $i);size=(FSize $i);t=(FTime $i)}) }\n  }\n}\nfunction Dcims($d){\n  $r=New-Object System.Collections.ArrayList\n  foreach($s in (Kids $d)){\n    if(-not $s.IsFolder){continue}\n    if($s.Name -ieq 'DCIM'){ [void]$r.Add([pscustomobject]@{chain=@($s.Name);f=$s}); continue }\n    foreach($t in (Kids $s)){ if($t.IsFolder -and $t.Name -ieq 'DCIM'){ [void]$r.Add([pscustomobject]@{chain=@($s.Name,$t.Name);f=$t}) } }\n  }\n  ,$r\n}\n\nif($mode -eq 'probe'){ W @(Devs | ForEach-Object { [string]$_.Name }); exit 0 }\n\nif($mode -eq 'list'){\n  $d=Devs | Where-Object { $_.Name -eq $dev } | Select-Object -First 1\n  $acc=New-Object System.Collections.ArrayList\n  if($d){ foreach($x in (Dcims $d)){ Walk $x.f $x.chain 1 $acc } }\n  W ([pscustomobject]@{dev=$dev;found=[bool]$d;files=@($acc)}); exit 0\n}\n\nif($mode -eq 'copy'){\n  $p=Get-Content -Raw -Encoding UTF8 -LiteralPath $plan | ConvertFrom-Json\n  $d=Devs | Where-Object { $_.Name -eq $p.dev } | Select-Object -First 1\n  if(-not $d){ Write-Output \"FATAL`tLa fotocamera non risulta piu collegata\"; exit 2 }\n  $cache=@{}\n  function Folder($chain){\n    $k=($chain -join '\\'); if($cache.ContainsKey($k)){ return $cache[$k] }\n    $f=$d; foreach($n in $chain){ $f=(Kids $f | Where-Object { $_.IsFolder -and $_.Name -eq $n } | Select-Object -First 1); if(-not $f){ break } }\n    $m=@{}; if($f){ foreach($i in (Kids $f)){ if(-not $i.IsFolder){ $m[(FName $i).ToLower()]=$i } } }\n    $cache[$k]=$m; return $m\n  }\n  $tmps=@{}; $k=0\n  foreach($x in $p.items){\n    try{\n      $m=Folder @($x.dir); $it=$m[([string]$x.name).ToLower()]\n      if(-not $it){ throw 'non trovato sulla fotocamera' }\n      $size=[int64]$x.size\n      $tmp=Join-Path $x.dest '.fototeca-tmp'; New-Item -ItemType Directory -Force -Path $tmp | Out-Null; $tmps[$tmp]=1\n      $tf=Join-Path $tmp $x.name; if(Test-Path -LiteralPath $tf){ Remove-Item -LiteralPath $tf -Force }\n      $sh.Namespace($tmp).CopyHere($it,1556)\n      $lim=(Get-Date).AddSeconds(120+[math]::Ceiling($size/1MB)*3); $ok=$false; $last=-1\n      while((Get-Date) -lt $lim){\n        Start-Sleep -Milliseconds 150\n        if(Test-Path -LiteralPath $tf){\n          $len=(Get-Item -LiteralPath $tf).Length\n          if(($size -gt 0 -and $len -eq $size) -or ($size -le 0 -and $len -gt 0 -and $len -eq $last)){\n            try{ $s=[IO.File]::Open($tf,'Open','Read','None'); $s.Close(); $ok=$true; break }catch{}\n          }\n          $last=$len\n        }\n      }\n      if(-not $ok){ throw 'copia non completata in tempo' }\n      $to=Join-Path $x.dest $x.name; $n=1\n      while(Test-Path -LiteralPath $to){\n        if((Get-Item -LiteralPath $to).Length -eq (Get-Item -LiteralPath $tf).Length){ break }\n        $to=Join-Path $x.dest ([IO.Path]::GetFileNameWithoutExtension($x.name)+'-'+$n+[IO.Path]::GetExtension($x.name)); $n++\n      }\n      if(Test-Path -LiteralPath $to){ Remove-Item -LiteralPath $tf -Force } else { Move-Item -LiteralPath $tf -Destination $to }\n      Write-Output (\"OK`t\"+$k+\"`t\"+$to)\n    }catch{ Write-Output (\"ERR`t\"+$k+\"`t\"+$_.Exception.Message) }\n    $k++\n  }\n  foreach($t in $tmps.Keys){ try{ if(-not (Get-ChildItem -LiteralPath $t -Force)){ Remove-Item -LiteralPath $t -Force } }catch{} }\n  exit 0\n}\n";
+const MTP={ps:null,fail:0};
+function mtpOk(){return SEP==='\\'&&!!(D&&D.childProcess&&D.fs)&&!!ST.root}
+function camLog(s){try{D.fs.appendFile(join(ST.root,'archivio','fotocamera-log.txt'),new Date().toISOString()+' '+s+'\r\n','utf8').catch(()=>{})}catch(e){}}
+async function mtpScript(){if(!MTP.ps){const p=join(ST.root,'archivio','fotocamera.ps1');await D.fs.writeFile(p,PS_CAM,'utf8');MTP.ps=p}return MTP.ps}
+async function mtpRun(args,timeout){const ps=await mtpScript(),out=join(ST.root,'archivio','fotocamera-out.json');
+  try{await D.fs.rm(out,{force:true})}catch(e){}
+  const r=await D.childProcess.exec('powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "'+ps+'" '+args+' -out "'+out+'"',{timeout:timeout||60000});
+  if(!(await D.fs.exists(out))){camLog('exec '+args+' code='+r.code+' '+String(r.stderr||r.stdout||'').slice(0,800));throw new Error(String(r.stderr||'PowerShell non ha risposto').trim().split('\n')[0])}
+  return JSON.parse((await D.fs.readFile(out,'utf8')).replace(/^\uFEFF/,''))}
+function camFilter(list){const have=new Set();for(const p of ST.photos.values())for(const f of [p.path,p.raw])if(f)have.add(low(baseName(f))+'|'+(f===p.path?p.size:''));
+  const jpg=new Set([...ST.photos.values()].filter(p=>p.raw).map(p=>low(baseName(p.raw))));
+  return list.filter(x=>!have.has(low(baseName(x.f))+'|'+x.size)&&!jpg.has(low(baseName(x.f))))}
+async function mtpCheck(){if(!mtpOk()||MTP.fail>3)return false;let names=[];
+  try{names=[].concat(await mtpRun('-mode probe',30000)).filter(Boolean).map(String);MTP.fail=0}catch(e){MTP.fail++;return false}
+  const keys=names.map(n=>'mtp:'+n);for(const k of [...CAM.seen.keys()])if(k.startsWith('mtp:')&&!keys.includes(k))CAM.seen.delete(k);
+  for(const n of names){const k='mtp:'+n;if(CAM.seen.has(k))continue;CAM.seen.set(k,0);
+    let r;try{toast('Leggo le foto su '+n+'…');r=await mtpRun('-mode list -dev "'+n.replace(/"/g,'')+'"',900000)}catch(e){camLog('list '+n+': '+errMsg(e));continue}
+    const files=[].concat(r&&r.files||[]).filter(x=>x&&x.name&&(IMG.test(x.name)||RAW.test(x.name)||VID.test(x.name)));
+    camLog('list '+n+': '+files.length+' file');if(!files.length)continue;
+    const list=camFilter(files.map(x=>({f:String(x.name),size:+x.size||0,t:+x.t||Date.now(),dir:[].concat(x.dir||[]).map(String)})));CAM.seen.set(k,list.length);
+    if(list.length){list.mtp=n;camCard(n,list);return true}toast(n+': nessuna foto nuova da scaricare')}
+  return false}
 async function camCheck(){if(CAM.busy||RUN||BPRUN||!ST.root||!D)return;CAM.busy=true;
-  try{const ds=await camDrives();for(const k of [...CAM.seen.keys()])if(!ds.includes(k))CAM.seen.delete(k);
-    if(!ds.length){const b=$('cambox');if(b)b.hidden=true;return}
-    for(const d of ds){if(CAM.seen.has(d))continue;const list=await camNew(d);CAM.seen.set(d,list.length);if(list.length){camCard(d,list);break}}}
+  try{const ds=await camDrives();for(const k of [...CAM.seen.keys()])if(!k.startsWith('mtp:')&&!ds.includes(k))CAM.seen.delete(k);
+    let shown=false;
+    for(const d of ds){if(CAM.seen.has(d))continue;const list=await camNew(d);CAM.seen.set(d,list.length);if(list.length){camCard(d,list);shown=true;break}}
+    if(!shown)shown=await mtpCheck();
+    if(!shown&&!ds.length&&![...CAM.seen.keys()].some(k=>k.startsWith('mtp:'))){const b=$('cambox');if(b)b.hidden=true}}
   catch(e){}finally{CAM.busy=false}}
 async function camCard(dcim,list){let box=$('cambox');if(!box){box=document.createElement('section');box.className='card';box.id='cambox';$('migr').after(box)}
   box.hidden=false;box.replaceChildren();const nv=list.filter(x=>VID.test(x.f)).length,nr=list.filter(x=>RAW.test(x.f)).length;
-  const h=document.createElement('h3');h.textContent='Scheda della fotocamera collegata: '+(list.length-nv)+' foto nuove'+(nv?' e '+nv+' video':'');
-  const p=document.createElement('p');p.className='note';p.textContent='Su '+dcim.replace(/[\\/]DCIM$/,'')+(nr?' (di cui '+nr+' RAW)':'')+'. Le copio sul PC divise per giorno di scatto, poi le analizzo (volti, animali, contenuto) e, se le cartelle per persona sono attive, le sistemo lì. Sulla scheda non cancello niente: quando hai controllato, la puoi formattare dalla fotocamera.';
+  const h=document.createElement('h3');h.textContent=(list.mtp?list.mtp+' collegata col cavo: ':'Scheda della fotocamera collegata: ')+(list.length-nv)+' foto nuove'+(nv?' e '+nv+' video':'');
+  const p=document.createElement('p');p.className='note';p.textContent=(list.mtp?'Sulla fotocamera':'Su '+dcim.replace(/[\\/]DCIM$/,''))+(nr?' (di cui '+nr+' RAW)':'')+'. Le copio sul PC divise per giorno di scatto, poi le analizzo (volti, animali, contenuto) e, se le cartelle per persona sono attive, le sistemo lì. '+(list.mtp?'Col cavo la copia è più lenta che con un lettore di schede: puoi continuare a usare l\'app. ':'')+'Sulla scheda non cancello niente: quando hai controllato, la puoi formattare dalla fotocamera.';
   const r=document.createElement('div');r.className='row';const inp=document.createElement('input');inp.type='text';inp.value=await camDest();inp.setAttribute('aria-label','Cartella dove copiare le foto');inp.style.flex='1 1 260px';
   const ex=document.createElement('p');ex.className='note';const upEx=()=>{ex.textContent='Per esempio: '+join(inp.value.trim()||'…',String(new Date().getFullYear()),new Date().toISOString().slice(0,10))};upEx();inp.oninput=upEx;
   const r2=document.createElement('div');r2.className='row';const go=document.createElement('button');go.type='button';go.className='btn primary';go.textContent='Importa';
   go.onclick=async()=>{const d=expand(inp.value.trim());if(!d){toast('Scrivi la cartella');return}ST.meta.cam={...(ST.meta.cam||{}),dest:d};await saveMeta();box.hidden=true;await camImport(list,d)};
   const no=document.createElement('button');no.type='button';no.className='btn';no.textContent='Non ora';no.onclick=()=>box.hidden=true;
   r.append(inp);r2.append(go,no);box.append(h,p,r,ex,r2);box.scrollIntoView?.({block:'nearest'})}
+async function mtpCopy(list,dest,errs){
+  const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  const plan={dev:list.mtp,items:list.map(x=>{const d=new Date(x.t);return{dir:x.dir,name:x.f,size:x.size,dest:join(dest,String(d.getFullYear()),ymd(d))}})};
+  for(const d of new Set(plan.items.map(i=>i.dest)))await mk(d);
+  const pp=join(ST.root,'archivio','fotocamera-piano.json');await D.fs.writeFile(pp,JSON.stringify(plan),'utf8');const ps=await mtpScript();
+  const copied=[];let k=0,buf='';busy('Copio dalla fotocamera 0 di '+list.length);camLog('copy start '+list.length+' -> '+dest);
+  await new Promise(res=>{let c;
+    try{c=D.childProcess.spawn('powershell.exe',['-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',ps,'-mode','copy','-plan',pp])}catch(e){errs.push(errMsg(e));res();return}
+    const line=l=>{l=l.replace(/\r$/,'');if(!l)return;const a=l.split('\t');
+      if(a[0]==='OK'){copied.push(a[2]);k++}else if(a[0]==='ERR'){k++;errs.push(((list[+a[1]]||{}).f||'?')+': '+a.slice(2).join(' '));camLog('copy '+l)}
+      else if(a[0]==='FATAL'){errs.push(a.slice(1).join(' '));camLog(l)}else return;
+      busy('Copio dalla fotocamera '+k+' di '+list.length);if(RUN&&RUN.stop)c.kill().catch(()=>{})};
+    c.stdout.on('data',ch=>{buf+=ch;let i;while((i=buf.indexOf('\n'))>=0){line(buf.slice(0,i));buf=buf.slice(i+1)}});
+    c.stderr.on('data',ch=>camLog('stderr '+String(ch).slice(0,500)));
+    c.on('error',e=>{errs.push(errMsg(e));camLog('spawn '+errMsg(e));res()});
+    c.on('exit',code=>{if(buf)line(buf);camLog('copy end code='+code+' ok='+copied.length+' err='+errs.length);res()})});
+  return copied}
 async function camImport(list,dest){if(RUN){toast('Aspetta che finisca il lavoro in corso');return}
   RUN={stop:false,quiet:true};CAM.imp=true;const errs=[],copied=[];let k=0;
-  try{for(const x of list){if(RUN.stop)break;k++;busy('Copio dalla scheda '+k+' di '+list.length);
+  try{if(list.mtp)copied.push(...await mtpCopy(list,dest,errs));else for(const x of list){if(RUN.stop)break;k++;busy('Copio dalla scheda '+k+' di '+list.length);
       const d=new Date(x.t),dir=join(dest,String(d.getFullYear()),d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'));
       try{await mk(dir);let to=join(dir,baseName(x.f)),n=1;
         while(await D.fs.exists(to)){if((await D.fs.stat(to)).size===x.size)break;to=join(dir,baseName(x.f).replace(/(\.[^.]+)?$/,m=>'-'+(n++)+m))}
@@ -951,7 +994,7 @@ async function camImport(list,dest){if(RUN){toast('Aspetta che finisca il lavoro
   /* keep the folder under the automatic check */
   try{const ds=$('sdirs').value.split('\n').map(s=>s.trim()).filter(Boolean);if(!ds.some(x=>low(dest).startsWith(low(expand(x)).replace(/[\\/]+$/,'')))){$('sdirs').value=[...ds,dest].join('\n');localStorage.setItem('ft-dirs',$('sdirs').value)}}catch(e){}
   BOARDS.dups.groups=null;BOARDS.bursts.groups=null;render();
-  toast(copied.length+' file copiati dalla scheda in '+dest+(errs.length?' · problemi: '+errs.length+' ('+errs.slice(0,2).join(' · ')+')':''));
+  toast(copied.length+' file copiati dalla '+(list.mtp?'fotocamera':'scheda')+' in '+dest+(errs.length?' · problemi: '+errs.length+' ('+errs.slice(0,2).join(' · ')+')':''));
   organizeSoon()}
 async function importFiles(files){
   files=[...files];if(!files.length)return;
@@ -1816,4 +1859,6 @@ async function boot(){
 })();
 }
 </script>
+</body></html>
+
 </body></html>

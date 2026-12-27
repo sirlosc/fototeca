@@ -20,6 +20,29 @@ const desktop = {
     trashItem: p => call('trashItem', p),
     openExternal: u => call('openExternal', u)
   },
+  childProcess: {
+    exec: (cmd, o) => call('exec', cmd, o || null),
+    spawn: (prog, args) => {
+      const L = { stdout: [], stderr: [], exit: [], close: [], error: [] }, emit = (k, ...v) => L[k].forEach(f => { try { f(...v) } catch {} });
+      const idP = call('spawn', prog, args || []);
+      const onMsg = (_e, id, kind, ...v) => idP.then(my => {
+        if (id !== my) return;
+        if (kind === 'stdout' || kind === 'stderr') emit(kind, v[0]);
+        else if (kind === 'error') { ipcRenderer.removeListener('ft-proc', onMsg); emit('error', new Error(v[0])) }
+        else if (kind === 'exit') { ipcRenderer.removeListener('ft-proc', onMsg); emit('exit', v[0], v[1]); emit('close', v[0], v[1]) }
+      });
+      ipcRenderer.on('ft-proc', onMsg);
+      idP.catch(err => { ipcRenderer.removeListener('ft-proc', onMsg); setTimeout(() => emit('error', err), 0) });
+      return {
+        pid: idP.then(() => null, () => null),
+        stdout: { on: (ev, f) => { if (ev === 'data') L.stdout.push(f) } },
+        stderr: { on: (ev, f) => { if (ev === 'data') L.stderr.push(f) } },
+        stdin: { write: async () => {}, end: async () => {} },
+        on: (ev, f) => { if (L[ev]) L[ev].push(f) },
+        kill: () => idP.then(id => call('kill', id))
+      };
+    }
+  },
   os: { platform: () => call('platform'), homedir: () => call('homedir') },
   permissions: { state: async () => 'granted', request: async () => ({ 'full-access': 'granted' }), manage: async () => {} },
   install: { state: async () => 'installed', request: async () => {} },
